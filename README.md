@@ -8,16 +8,36 @@ Inspired by, but not affiliated with, other "world maps of women" projects.
 
 ## Status
 
-Milestone 1: scaffold, rotating globe, country hover/click.
+Milestone 2: data build scripts for country shapes, four indicator layers and
+the notable-women seed. The globe does not display them yet (milestone 3).
 
 ## Develop
 
 ```sh
 npm install
-node scripts/build-countries.mjs   # regenerates public/data/countries.geojson
 npm run dev
+
+npm run data:countries    # Natural Earth shapes   -> public/data/countries.geojson
+npm run data:indicators   # WHO, OWID, World Bank  -> public/data/indicators/
+npm run data:women        # Wikidata (slow, ~4h; resumable via scripts/.cache)
+npm run test:scripts
 ```
 
 Data sources and exact endpoints: [scripts/SOURCES.md](scripts/SOURCES.md).
+
+## Licences
+
+The **code** is MIT-licensed (see [LICENSE](LICENSE)). The MIT licence does
+**not** cover the data in `public/data/`, which keeps the licence of each source:
+
+| Data | Licence |
+|---|---|
+| Country shapes (Natural Earth) | Public domain |
+| Notable women (Wikidata) | CC0 1.0. Wikipedia articles are linked, not copied |
+| OWID charts and processing | CC BY 4.0 |
+| WHO GHO (IPV estimates) | Unconfirmed; possibly CC BY-NC-SA 3.0 IGO |
+| World Bank WBL, IPU via OWID | Unconfirmed |
+
+Details and the open questions are in [scripts/SOURCES.md](scripts/SOURCES.md).
 
 A full README (deployment, withdrawal process, data protection) comes in milestone 8.

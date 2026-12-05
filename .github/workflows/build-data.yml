@@ -1,0 +1,63 @@
+name: Rebuild data layers
+
+# Rebuilds the static statistical layers and the notable-women seed, then opens
+# a pull request with any changes so a human reviews data before it ships.
+# If any source fails or changes shape, the build scripts exit non-zero, this
+# job fails, and GitHub notifies the repo owner. Nothing is published.
+#
+# Needs: Settings → Actions → General → "Allow GitHub Actions to create and
+# approve pull requests" enabled.
+
+on:
+  schedule:
+    - cron: '17 4 * * 1' # Mondays 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: build-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330 # full Wikidata run takes ~4h locally (rate-limit backoff); GitHub max is 360
+    env:
+      DATA_BUILD_USER_AGENT: HerAtlasDataBuild/0.2 (+https://github.com/${{ github.repository }})
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Selection tests
+        run: npm run test:scripts
+
+      - name: Countries (Natural Earth)
+        run: npm run data:countries
+
+      - name: Indicators (WHO, OWID, World Bank)
+        run: npm run data:indicators
+
+      - name: Notable women (Wikidata)
+        run: npm run data:women
+
+      - name: Open pull request with changes
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: data/scheduled-rebuild
+          delete-branch: true
+          commit-message: 'data: scheduled rebuild of statistical layers and notable-women seed'
+          title: 'Data: scheduled rebuild'
+          body: |
+            Automated rebuild from the sources listed in `scripts/SOURCES.md`.
+
+            Before merging, check:
+            - indicator coverage and years in `public/data/indicators/index.json`
+            - spot-check a few countries in `public/data/notable-women.json`
+          add-paths: |
+            public/data/**

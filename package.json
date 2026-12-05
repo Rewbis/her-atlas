@@ -7,7 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
+    "data:countries": "node scripts/build-countries.mjs",
+    "data:indicators": "node scripts/build-indicators.mjs",
+    "data:women": "node scripts/build-notable-women.mjs",
+    "data": "npm run data:countries && npm run data:indicators && npm run data:women"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -25,5 +30,8 @@
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
