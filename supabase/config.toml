@@ -1,0 +1,16 @@
+# Supabase CLI configuration for local development.
+# Only settings that differ from the CLI defaults are listed.
+project_id = "her-atlas"
+
+[db]
+# Must match the hosted project's Postgres major version (check it in the
+# dashboard under Settings > Infrastructure after creating the project).
+major_version = 17
+
+[auth]
+site_url = "http://localhost:5173"
+# No public sign-up: accounts are created only by invitation (see migrations).
+enable_signup = false
+
+[auth.email]
+enable_signup = false

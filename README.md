@@ -8,9 +8,10 @@ Inspired by, but not affiliated with, other "world maps of women" projects.
 
 ## Status
 
-Milestone 3: choropleth layers with legend, notable-women points, birth-year
-slider and country panel (placeholder testimonies only). Earlier: milestone 2,
-data build scripts and sources.
+Milestone 4: Supabase schema, row-level security, workflow functions, audit
+log and RLS tests ([supabase/README.md](supabase/README.md)). Not yet connected
+to the site. Earlier: choropleth, notable-women points and country panel (3);
+data build scripts and sources (2).
 
 ## Develop
 
@@ -22,6 +23,7 @@ npm run data:countries    # Natural Earth shapes   -> public/data/countries.geoj
 npm run data:indicators   # WHO, OWID, World Bank  -> public/data/indicators/
 npm run data:women        # Wikidata (slow, ~4h; resumable via scripts/.cache)
 npm run test:scripts
+npm run test:db           # migrations + RLS tests in an in-process Postgres (no Docker)
 ```
 
 Data sources and exact endpoints: [scripts/SOURCES.md](scripts/SOURCES.md).
