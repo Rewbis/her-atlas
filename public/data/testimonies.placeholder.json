@@ -1,0 +1,35 @@
+{
+  "_comment": "PLACEHOLDER examples only, to show layout. These are not real testimonies and describe no real person. Real testimonies will live in Supabase (milestone 4+) and are never committed to this repository.",
+  "testimonies": [
+    {
+      "id": "placeholder-1",
+      "iso3": "GBR",
+      "title": "PLACEHOLDER: example testimony",
+      "body": "This is placeholder text showing where an approved testimony will appear. A real entry is written by, or with, the woman it is about, reviewed by an approver, and published only with her recorded consent. She can withdraw it at any time.",
+      "language": "en",
+      "attribution": "Anonymous (placeholder)",
+      "contentNotes": [],
+      "placeholder": true
+    },
+    {
+      "id": "placeholder-2",
+      "iso3": "BRA",
+      "title": "PLACEHOLDER: example with a content note",
+      "body": "This is placeholder text. Real testimonies that discuss violence or abuse carry a content note, shown before the text, so readers can choose whether to continue.",
+      "language": "en",
+      "attribution": "Pseudonym (placeholder)",
+      "contentNotes": ["Example content note"],
+      "placeholder": true
+    },
+    {
+      "id": "placeholder-3",
+      "iso3": "KEN",
+      "title": "PLACEHOLDER: example of a translated testimony",
+      "body": "This is placeholder text. Testimonies may be submitted in any language; a translation, where provided, is shown alongside the original and labelled as a translation.",
+      "language": "en",
+      "attribution": "Anonymous (placeholder)",
+      "contentNotes": [],
+      "placeholder": true
+    }
+  ]
+}

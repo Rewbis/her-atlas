@@ -8,8 +8,9 @@ Inspired by, but not affiliated with, other "world maps of women" projects.
 
 ## Status
 
-Milestone 2: data build scripts for country shapes, four indicator layers and
-the notable-women seed. The globe does not display them yet (milestone 3).
+Milestone 3: choropleth layers with legend, notable-women points, birth-year
+slider and country panel (placeholder testimonies only). Earlier: milestone 2,
+data build scripts and sources.
 
 ## Develop
 
