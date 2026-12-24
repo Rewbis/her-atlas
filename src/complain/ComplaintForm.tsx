@@ -45,7 +45,7 @@ export default function ComplaintForm() {
   return (
     <form className="card" onSubmit={(e) => void submit(e)}>
       <h2>Complain, or ask about your information</h2>
-      <p>Use this form to complain about how we have used your personal information, or to ask us to show, correct or remove it. You can write in any language.</p>
+      <p>Use this form to complain about how we have used your personal information, or to ask us to show, correct or remove it. You can write in any language. If you prefer, email <a href="mailto:mr.wstrmn@gmail.com">mr.wstrmn@gmail.com</a>.</p>
       <p>Only the people who approve content for this site can read it. This form is not for emergencies: if you are in danger, contact your local emergency services.</p>
       <Field label="What is this?" value={kind} onChange={setKind} required
         options={[{ value: 'complaint', label: 'A complaint' }, { value: 'request', label: 'A request about my information' }]} />

@@ -6,12 +6,12 @@ qualified adviser. Do not publish a real testimony until the list under
 "Before the first real testimony" is done.
 
 - **Person responsible (data controller):** Brian Westerman
-- **Contact address for requests:** _to be added; use an address made for this, not a personal one_
+- **Contact address for requests:** mr.wstrmn@gmail.com (public; check it at least once a week)
 - **Public version:** [privacy.html](../privacy.html). Change both together.
 
 ## Before the first real testimony
 
-1. Add a contact address here and in the privacy notice.
+1. Done: contact address added here, in the privacy notice and on the complaints form.
 2. Get advice on the ⚖️ list below.
 3. Complete the impact assessment at the end of this document.
 4. Decide how long to keep things ("How long things are kept").
@@ -163,7 +163,7 @@ an easy way to complain, such as an electronic form, an acknowledgement within 3
 a reply without undue delay. The form at `/complain` takes complaints and requests; they
 appear under **Complaints** in the contributor area with the date to confirm receipt by.
 Nothing alerts approvers, so check at least once a week, and reply by hand. The law also
-asks for another way to complain, so a contact address is still needed. The form accepts
+asks for another way to complain: the contact address above. The form accepts
 at most 30 messages an hour in total, to stop a flood.
 
 ## If something goes wrong
