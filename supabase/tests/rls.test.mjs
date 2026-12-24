@@ -254,6 +254,9 @@ describe('storage', () => {
     const rows = await db.owner('select id, public, file_size_limit from storage.buckets order by id');
     assert.deepEqual(rows.map((r) => [r.id, r.public]), [['consent-forms', false], ['quarantine', false], ['review-media', false]]);
     assert.ok(rows.every((r) => Number(r.file_size_limit) > 0));
+    // Video needs a cleaning service we don't have yet (docs/ROADMAP.md).
+    const video = await db.owner(`select id from storage.buckets where array_to_string(allowed_mime_types, ',') like '%video/%'`);
+    assert.deepEqual(video, []);
   });
 });
 

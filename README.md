@@ -13,6 +13,8 @@ log and RLS tests ([supabase/README.md](supabase/README.md)). Not yet connected
 to the site. Earlier: choropleth, notable-women points and country panel (3);
 data build scripts and sources (2).
 
+Deferred features: [docs/ROADMAP.md](docs/ROADMAP.md).
+
 ## Develop
 
 ```sh

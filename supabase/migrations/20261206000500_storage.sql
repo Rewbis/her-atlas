@@ -10,17 +10,19 @@
 --   3. Approvers read `review-media` and `consent-forms` through short-lived signed URLs.
 -- Approved media is published through the media adapter (milestone 7), never from these buckets.
 --
--- Size limits: 500 MB for media, 20 MB for consent forms. The project's global
+-- No video files: cleaning them needs ffmpeg, which server functions cannot run
+-- (see docs/ROADMAP.md). Video testimonies are unlisted Vimeo/YouTube links for now.
+--
+-- Size limits: 50 MB for media, 20 MB for consent forms. The project's global
 -- upload limit (set per plan in the Supabase dashboard) also applies and may be lower.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values
-  ('quarantine', 'quarantine', false, 524288000, array[
-    'video/mp4', 'video/quicktime', 'video/webm',
-    'audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/x-wav', 'audio/webm', 'audio/ogg',
+  ('quarantine', 'quarantine', false, 52428800, array[
+    'audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/wav', 'audio/x-wav',
     'image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'text/vtt'
   ]),
-  ('review-media', 'review-media', false, 524288000, array[
-    'video/mp4', 'video/webm', 'audio/mpeg', 'audio/mp4', 'audio/ogg',
+  ('review-media', 'review-media', false, 52428800, array[
+    'audio/mpeg', 'audio/mp4', 'audio/wav',
     'image/jpeg', 'image/png', 'image/webp', 'text/vtt'
   ]),
   ('consent-forms', 'consent-forms', false, 20971520, array[

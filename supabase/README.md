@@ -84,5 +84,6 @@ the service role and the table owner. Only approvers can read it.
   never deleted. How this fits with erasure requests under UK GDPR needs legal
   review (to be covered in `docs/DATA_PROTECTION.md`, milestone 8).
 - Whether a testimony's curator is credited publicly. For now curator fields are private.
-- Upload limits are 500 MB for media and 20 MB for consent forms. The Supabase
+- Upload limits are 50 MB for media and 20 MB for consent forms; video files are
+  not accepted (see [the roadmap](../docs/ROADMAP.md)). The Supabase
   plan's global limit may be lower.
