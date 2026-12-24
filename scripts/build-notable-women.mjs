@@ -25,6 +25,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fetchJson, sleep } from './lib/http.mjs';
+import { applyLeaveOut, parseLeaveOut } from './lib/leave-out.mjs';
 import { loadCountryList } from './lib/countries.mjs';
 import { selectWomen } from './lib/select-women.mjs';
 import { DATA_DIR, ROOT } from './lib/paths.mjs';
@@ -230,6 +231,9 @@ function pickArticles(articles, countryLangs) {
   return picked.slice(0, MAX_WIKI_LINKS);
 }
 
+const LEAVE_OUT = parseLeaveOut(process.env.EXCLUDED_WOMEN);
+console.log(`${LEAVE_OUT.size} on the leave-out list.`);
+
 // ── Main ────────────────────────────────────────────────────────────────────
 const countryNames = JSON.parse(await readFile(resolve(DATA_DIR, 'country-names.json'), 'utf8').catch(() => '{}'));
 const globe = await loadCountryList();
@@ -252,7 +256,7 @@ async function processCountry(iso3) {
   const found = [];
   {
     const { candidates, endpoints } = await fetchCandidates(iso3);
-    const chosen = selectWomen(candidates, { target: TARGET_PER_COUNTRY });
+    const chosen = selectWomen(candidates.filter((c) => !LEAVE_OUT.has(c.id)), { target: TARGET_PER_COUNTRY });
     if (chosen.length) {
       const occIds = [...new Set(chosen.flatMap((c) => c.occs))];
       const placeIds = [...new Set(chosen.map((c) => c.place))];
@@ -388,5 +392,6 @@ const out = {
   women: records,
 };
 const outFile = resolve(DATA_DIR, ONLY ? 'notable-women.partial.json' : 'notable-women.json');
-await writeFile(outFile, JSON.stringify(out));
+// Again here, because a cached country may predate a removal.
+await writeFile(outFile, JSON.stringify(applyLeaveOut(out, LEAVE_OUT)));
 console.log(`Wrote ${records.length} women (${shared} listed under 2+ countries) across ${Object.values(perCountry).filter((c) => c.selected).length} countries to ${outFile}`);

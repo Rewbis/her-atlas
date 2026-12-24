@@ -20,6 +20,7 @@ Work pauses for review after each one.
 ## Before launch
 
 - The list in [DATA_PROTECTION.md](DATA_PROTECTION.md), "Before the first real testimony"
+- Someone to check the Complaints tab at least once a week
 - A contact address, in that document and in `privacy.html`
 - An email service and a domain, so that contributors can be invited
 - A check with a real screen reader and with people who use one

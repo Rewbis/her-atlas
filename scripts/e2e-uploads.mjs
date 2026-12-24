@@ -67,6 +67,14 @@ try {
   assert.equal((await call('uploads', { action: 'process', submission_id: sid, path: bad.path, purpose: 'media' })).status, 422);
   step('video and disguised files refused');
 
+  const [cutOff, recent] = [await put(jpeg), await put(jpeg)];
+  must(cutOff); must(recent);
+  await pg.query("update storage.objects set created_at = now() - interval '25 hours' where bucket_id = 'quarantine' and name = $1", [cutOff.path]);
+  assert.equal((await call('media', { action: 'cleanup' })).status, 200);
+  assert.deepEqual((await admin.storage.from('quarantine').list(`${uid}/${sid}`)).data.map((f) => f.name), [recent.path.split('/').at(-1)]);
+  must(await admin.storage.from('quarantine').remove([recent.path]));
+  step('an upload abandoned for a day is deleted; a recent one is left alone');
+
   const early = await put(jpeg);
   assert.equal((await call('uploads', { action: 'process', submission_id: sid, path: early.path, purpose: 'consent' })).status, 400);
   must(await me.from('consent_records').insert({ submission_id: sid, scope_where: 'x', consent_date: '2026-01-01', collected_by: 'x', withdrawal_instructions: 'x' }));

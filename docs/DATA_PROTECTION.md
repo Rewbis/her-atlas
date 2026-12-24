@@ -63,7 +63,8 @@ qualified adviser. Do not publish a real testimony until the list under
 | Curator name and organisation | Curator | Database | Its contributor and approvers |
 | Contributor email, name, countries, role; invites | Contributors | Database and Supabase sign-in | The person and approvers |
 | Review comments, decisions, withdrawal reasons | Contributors, sometimes speakers | Database | The contributor and approvers |
-| Log of every change | All of the above | `audit_log` | Approvers |
+| Complaints and requests: message, and name and contact if given | Anyone | Database; not copied to the change log | Approvers |
+| Log of every change | All of the above except complaints | `audit_log` | Approvers |
 | Notable women: name, years, birthplace, occupation, description | Women in history and living women | The website's files, the public GitHub repository; additions in the database | Public |
 | Connection records | Visitors and contributors | Cloudflare and Supabase | The account holder and those companies |
 
@@ -103,16 +104,17 @@ _Placeholder. Confirm each with an adviser ⚖️._
 
 | Information | Now | Proposed |
 |---|---|---|
-| Original upload, before hidden details are removed | Deleted straight after cleaning. If an upload is abandoned halfway, it stays until deleted by hand | Delete leftovers after 1 day |
+| Original upload, before hidden details are removed | Deleted straight after cleaning. If an upload is cut off, deleted within about 25 hours | Same |
 | Draft | Until its author deletes it | Delete after 12 months without changes |
 | Rejected testimony and its files | Forever | 3 months |
 | Public copies of files | Until withdrawal or the end of consent, then deleted within about an hour | Same |
 | Private files and text after withdrawal | Forever | 30 days, sooner if asked |
 | Consent form after withdrawal | Forever | To be advised |
 | Change log | Forever | To be advised |
+| Complaint or request | Until an approver deletes it | 12 months after closing |
 | Contributor account | Until removed by hand | 12 months after last use |
 
-None of the proposed periods is built yet.
+A proposed period that differs from "Now" is not built yet.
 
 ## Protections in place
 
@@ -151,14 +153,18 @@ The normal limit is one month (UK GDPR Articles 12(3) and 12A).
    - **Correct:** edit and publish a new version. Earlier versions stay in private history.
    - **Erase:** withdraw first. A submitted testimony, its files and its earlier versions
      must then be deleted by hand in Supabase. The change log cannot be erased today ⚖️.
-   - **Notable woman:** remove her from `public/data/notable-women.json`. The weekly
-     Wikidata update will propose adding her again, so reject that change. A permanent
-     "leave out" list is not built yet.
+   - **Notable woman:** add her Wikidata ID to the private leave-out list
+     (see the README, "Removing a notable woman"). She then stays off the weekly update too.
+     Earlier versions of the file remain in GitHub's public history ⚖️.
 4. **Reply** with what was done, or why not, and how to complain.
 
 **Complaints.** Since 19 June 2026, section 164A of the Data Protection Act 2018 requires
 an easy way to complain, such as an electronic form, an acknowledgement within 30 days, and
-a reply without undue delay. The site has no form yet, only a place for a contact address.
+a reply without undue delay. The form at `/complain` takes complaints and requests; they
+appear under **Complaints** in the contributor area with the date to confirm receipt by.
+Nothing alerts approvers, so check at least once a week, and reply by hand. The law also
+asks for another way to complain, so a contact address is still needed. The form accepts
+at most 30 messages an hour in total, to stop a flood.
 
 ## If something goes wrong
 

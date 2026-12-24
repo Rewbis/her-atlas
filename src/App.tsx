@@ -311,7 +311,7 @@ export default function App() {
         <span>
           Borders: Natural Earth (public domain); they don't imply any position on disputed territory.
           Notable women: Wikidata (CC0).{' '}
-          <a href="/about.html">About and sources</a> · <a href="/privacy.html">Privacy</a> ·{' '}
+          <a href="/about.html">About and sources</a> · <a href="/privacy.html">Privacy</a> · <a href="/complain.html">Complaints</a> ·{' '}
           <a href="/contribute.html">Contributor sign-in</a>
         </span>
       </footer>

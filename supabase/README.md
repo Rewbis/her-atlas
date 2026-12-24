@@ -38,7 +38,7 @@ Functions need `SUPABASE_ACCESS_TOKEN` in the environment. Settings in
 
 | Who | How they get it | Can |
 |---|---|---|
-| Public (`anon`) | Anyone | Read live publications and support services. Nothing else. |
+| Public (`anon`) | Anyone | Read live publications and support services. Send a complaint or request, but not read any. Nothing else. |
 | Contributor | Invited by an approver; the account is created from an open invite | Draft, edit, submit and withdraw **their own** submissions, only for countries in their scope (none = any country). Comment on their own submissions. Upload to their own quarantine folder. |
 | Approver | Email listed via `public.bootstrap_approver()` (service role only; never hardcoded) | Everything above for every submission, plus invites, contributor scope and suspension, review, publish, withdraw on a speaker's behalf, support services, audit log, private files. |
 
@@ -108,7 +108,8 @@ the approver publishes, but their address stays hidden until that date.
   after each withdrawal and every hour, and needs no sign-in or stored key: it
   takes no input and only deletes what the database lists. To use a different
   media service, add it to `_shared/media.mjs`, allow its name in
-  `media_assets.provider`, and set `MEDIA_PROVIDER`.
+  `media_assets.provider`, and set `MEDIA_PROVIDER`. The same clean-up deletes
+  uploads left unprocessed in `quarantine` for a day.
 - `notify` sends queued emails. The database queues one for each person a
   change concerns, and never for the person who made it. Emails say only that
   something changed, not what, who or where, because others may read them.
@@ -133,7 +134,7 @@ dropped, so some photos may look slightly different.
 
 ## Audit log
 
-Every insert, update and delete on the app's tables writes a row to
+Every insert, update and delete on the app's tables, except `complaints`, writes a row to
 `audit_log`: actor, time, table, row, and old and new values. It is
 append-only: UPDATE, DELETE and TRUNCATE are refused for every role, including
 the service role and the table owner. Only approvers can read it.

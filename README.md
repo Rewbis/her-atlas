@@ -21,6 +21,7 @@ is done.**
 | `/` | The globe, country search, and the same information as a list |
 | `/about` | Sources, licences and how testimonies are handled |
 | `/privacy` | Privacy notice (draft) |
+| `/complain` | Form for complaints and requests about personal information |
 | `/contribute` | Contributor and approver area, by invitation |
 
 The database and its rules: [supabase/README.md](supabase/README.md).
@@ -77,6 +78,20 @@ review ([docs/DATA_PROTECTION.md](docs/DATA_PROTECTION.md)). Nobody can recall c
 If consent has an end date, the same happens by itself when that day is over; the
 public files are deleted within about an hour.
 
+## Removing a notable woman
+
+If a woman shown on the globe asks to be left out:
+
+1. Find her Wikidata ID, such as Q42, in the address of her Wikidata page.
+2. Add it to `EXCLUDED_WOMEN` in `.env`, separated by commas.
+3. Run `npm run data:leave-out`, then commit and push the changed file.
+4. Save the same full list as the Actions secret `EXCLUDED_WOMEN` on GitHub (Settings >
+   Secrets and variables > Actions). Without this, the weekly update proposes her again.
+5. If a contributor added or edited her entry, withdraw that submission too.
+
+Never put the list in a committed file or a commit message: the repository is public and
+would show who had asked. Earlier versions of the data stay in its history.
+
 ## Develop
 
 ```sh
@@ -86,6 +101,7 @@ npm run dev
 npm run data:countries    # Natural Earth shapes   -> public/data/countries.geojson
 npm run data:indicators   # WHO, OWID, World Bank  -> public/data/indicators/
 npm run data:women        # Wikidata (slow, ~4h; resumable via scripts/.cache)
+npm run data:leave-out    # remove the women in EXCLUDED_WOMEN from the site's file
 npm run test:scripts
 npm run test:db           # migrations + RLS tests in an in-process Postgres (no Docker)
 npm run test:functions    # metadata removal and contributor form tests

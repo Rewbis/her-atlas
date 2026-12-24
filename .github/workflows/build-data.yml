@@ -44,6 +44,8 @@ jobs:
         run: npm run data:indicators
 
       - name: Notable women (Wikidata)
+        env:
+          EXCLUDED_WOMEN: ${{ secrets.EXCLUDED_WOMEN }}
         run: npm run data:women
 
       - name: Open pull request with changes

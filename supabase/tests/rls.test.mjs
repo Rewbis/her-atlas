@@ -47,12 +47,12 @@ describe('schema hygiene', () => {
     assert.deepEqual(rows, []);
   });
 
-  test('anon cannot execute any function in public or app except the pure validators', async () => {
+  test('anon cannot execute any function in public or app except the pure validators and the complaints form', async () => {
     const rows = await db.owner(`
       select n.nspname || '.' || p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname in ('public', 'app') and has_function_privilege('anon', p.oid, 'execute')
       order by 1`);
-    assert.deepEqual(rows.map((r) => r.fn), ['app.is_iso3_list', 'app.is_url_list']);
+    assert.deepEqual(rows.map((r) => r.fn), ['app.is_iso3_list', 'app.is_url_list', 'public.submit_complaint']);
   });
 
   test('no client role can write to the audit log or approver list', async () => {
@@ -582,6 +582,52 @@ describe('support services', () => {
     await rejects(db.as(ANON, `insert into public.support_services (iso3, name, url) values ('GBR', 'X', 'https://example.test')`), PERMISSION_DENIED);
     await db.as(u.approver, `insert into public.support_services (iso3, name, url) values ('GBR', 'Example service', 'https://example.test')`);
     assert.equal((await db.as(ANON, 'select * from public.support_services where name = \'Example service\'')).length, 1);
+  });
+});
+
+describe('complaints', () => {
+  const send = (who, ...args) => db.as(who, 'select public.submit_complaint($1, $2, $3, $4) as ref', args);
+  let ref;
+
+  test('anyone can send one, and gets only a reference back', async () => {
+    [{ ref }] = await send(ANON, 'complaint', '  Test message ', ' ', 'me@example.test');
+    assert.match(ref, /^[0-9A-F]{10}$/);
+    await rejects(send(ANON, 'complaint', '   ', null, null), CHECK_FAILED);
+    await rejects(send(ANON, 'other', 'x', null, null), CHECK_FAILED);
+    await rejects(db.as(ANON, "insert into public.complaints (reference, kind, message) values ('X', 'complaint', 'x')"), PERMISSION_DENIED);
+  });
+
+  test('only approvers read, record progress and delete; the message cannot be changed', async () => {
+    const mine = 'select * from public.complaints where reference = $1';
+    await rejects(db.as(ANON, mine, [ref]), PERMISSION_DENIED);
+    assert.equal((await db.as(u.any, mine, [ref])).length, 0);
+    const close = 'update public.complaints set acknowledged_at = now() where reference = $1 returning id';
+    assert.equal((await db.as(u.any, close, [ref])).length, 0);
+    assert.equal((await db.as(u.any, 'delete from public.complaints where reference = $1 returning id', [ref])).length, 0);
+    const [row] = await db.as(u.approver, mine, [ref]);
+    assert.deepEqual([row.message, row.name, row.contact], ['Test message', null, 'me@example.test']);
+    assert.equal((await db.as(u.approver, close, [ref])).length, 1);
+    await rejects(db.as(u.approver, "update public.complaints set message = 'x' where reference = $1", [ref]), PERMISSION_DENIED);
+    assert.equal((await db.as(u.approver, 'delete from public.complaints where reference = $1 returning id', [ref])).length, 1);
+    assert.equal((await db.owner("select 1 from public.audit_log where table_name = 'complaints'")).length, 0);
+  });
+
+  test('a flood is stopped', async () => {
+    await db.owner("insert into public.complaints (reference, kind, message) select 'flood' || n, 'complaint', 'x' from generate_series(1, 30) n");
+    await rejects(send(ANON, 'complaint', 'one more', null, null), 'PT429');
+    await db.owner("update public.complaints set received_at = now() - interval '2 hours'");
+    assert.equal((await send(ANON, 'complaint', 'later', null, null)).length, 1);
+  });
+});
+
+describe('abandoned uploads', () => {
+  test('only originals left for a day are listed, and only for the server', async () => {
+    await db.owner(`insert into storage.objects (bucket_id, name, created_at) values
+      ('quarantine', 'rls-test/old', now() - interval '25 hours'), ('quarantine', 'rls-test/new', now()),
+      ('review-media', 'rls-test/reviewed', now() - interval '25 hours')`);
+    const paths = (await db.as(SERVICE, 'select path from public.abandoned_uploads()')).map((r) => r.path);
+    assert.deepEqual(paths.filter((p) => p.startsWith('rls-test/')), ['rls-test/old']);
+    for (const who of [ANON, u.gb, u.approver]) await rejects(db.as(who, 'select * from public.abandoned_uploads()'), PERMISSION_DENIED);
   });
 });
 

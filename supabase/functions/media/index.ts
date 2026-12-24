@@ -5,7 +5,8 @@
 //
 // `cleanup` needs no sign-in: it takes no input, reveals nothing, and deletes
 // only what the database lists as no longer allowed to be public (withdrawn,
-// consent ended, or dropped from the published version).
+// consent ended, or dropped from the published version), and originals left in
+// quarantine for a day because an upload was cut off.
 import { withSupabase } from 'npm:@supabase/server@1.10.0';
 import { currentProvider, PROVIDERS } from '../_shared/media.mjs';
 import { EXTENSION } from '../_shared/strip.mjs';
@@ -83,6 +84,12 @@ async function cleanup(admin: Ctx) {
       failed++;
       console.error('media: clean-up', e instanceof Error ? e.message : 'unknown error');
     }
+  }
+  const old = await admin.rpc('abandoned_uploads');
+  if (old.error) throw new Error(`could not list abandoned uploads (${old.error.code})`);
+  if (old.data.length) {
+    const gone = await admin.storage.from('quarantine').remove(old.data.map((f: { path: string }) => f.path));
+    if (gone.error) { failed++; console.error('media: could not delete abandoned uploads'); }
   }
   return failed ? fail('Some files could not be removed yet.', 500) : Response.json({ ok: true });
 }

@@ -21,7 +21,7 @@ body.contribute, body.contribute #root { height: auto; min-height: 100vh; }
 .contribute-page button:disabled { opacity: 0.55; cursor: default; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; }
 
-.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .contribute-page .tabs button { background: transparent; color: var(--text); border-color: transparent; border-radius: 0; font-weight: 400; }
 .contribute-page .tabs button[aria-current] { border-bottom-color: var(--accent); font-weight: 650; }
 

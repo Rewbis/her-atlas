@@ -7,6 +7,7 @@ import {
 } from './api';
 import { Field } from './fields';
 import AuditLog from './AuditLog';
+import Complaints from './Complaints';
 import SupportServices from './SupportServices';
 import People from './People';
 import ReviewItem from './ReviewItem';
@@ -14,13 +15,14 @@ import ReviewQueue from './ReviewQueue';
 import { NO_FILTERS, type Filters } from './filters';
 import SubmissionEditor from './SubmissionEditor';
 
-type View = { name: 'list' } | { name: 'queue' } | { name: 'review'; id: string } | { name: 'people' } | { name: 'support' } | { name: 'audit' } | { name: 'edit'; id: string | null; kind: Kind };
+type View = { name: 'list' } | { name: 'queue' } | { name: 'review'; id: string } | { name: 'people' } | { name: 'support' } | { name: 'complaints' } | { name: 'audit' } | { name: 'edit'; id: string | null; kind: Kind };
 
-const TABS: ['queue' | 'list' | 'people' | 'support' | 'audit', string, View['name'][]][] = [
+const TABS: ['queue' | 'list' | 'people' | 'support' | 'complaints' | 'audit', string, View['name'][]][] = [
   ['queue', 'Review', ['queue', 'review']],
   ['list', 'My submissions', ['list', 'edit']],
   ['people', 'People', ['people']],
   ['support', 'Support services', ['support']],
+  ['complaints', 'Complaints', ['complaints']],
   ['audit', 'Audit log', ['audit']],
 ];
 
@@ -125,6 +127,15 @@ function Member({ userId }: { userId: string }) {
 
   const back = useCallback(() => setView({ name: 'list' }), []);
 
+  // Shown on the tab, because nothing else tells approvers that one arrived.
+  const approver = profile?.role === 'approver' && profile.status === 'active';
+  const [openComplaints, setOpenComplaints] = useState(0);
+  const countComplaints = useCallback(() => {
+    void db.from('complaints').select('id', { count: 'exact', head: true }).is('closed_at', null)
+      .then(({ count }) => setOpenComplaints(count ?? 0));
+  }, []);
+  useEffect(() => { if (approver) countComplaints(); }, [approver, countComplaints]);
+
   if (error) return <p role="alert" className="error-box">{error}</p>;
   if (profile === undefined) return <p>Loading…</p>;
   if (!profile || profile.status !== 'active') {
@@ -143,13 +154,14 @@ function Member({ userId }: { userId: string }) {
         <nav className="tabs" aria-label="Contributor area">
           {TABS.map(([name, label, views]) => (
             <button key={name} type="button" aria-current={views.includes(view.name) ? 'page' : undefined}
-              onClick={() => setView({ name } as View)}>{label}</button>
+              onClick={() => setView({ name } as View)}>{label}{name === 'complaints' && openComplaints > 0 && ` (${openComplaints})`}</button>
           ))}
         </nav>
       )}
       {view.name === 'queue' ? <ReviewQueue filters={filters} setFilters={setFilters} names={names} open={(id) => setView({ name: 'review', id })} />
         : view.name === 'review' ? <ReviewItem key={view.id} id={view.id} profile={profile} names={names} onBack={() => setView({ name: 'queue' })} />
         : view.name === 'support' ? <SupportServices names={names} />
+        : view.name === 'complaints' ? <Complaints onChange={countComplaints} />
         : view.name === 'audit' ? <AuditLog />
         : view.name === 'people' ? <People names={names} />
         : view.name === 'edit' ? <SubmissionEditor key={view.id ?? 'new'} id={view.id} kind={view.kind} profile={profile} names={names} onBack={back} />
