@@ -18,6 +18,26 @@ emails stay off until an email service is set up. Next: public launch (8). All m
 
 Deferred features: [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Putting the site online
+
+Every push to `main` that passes the checks is deployed to Cloudflare Pages by
+the `deploy` job in [ci.yml](.github/workflows/ci.yml). It creates the
+`her-atlas` project the first time, and does nothing until the repository has
+these two Actions secrets:
+
+- `CLOUDFLARE_API_TOKEN`: a custom token with one permission, Account >
+  Cloudflare Pages > Edit
+- `CLOUDFLARE_ACCOUNT_ID`
+
+The website's own settings are in `.env.production`. They are public by design.
+Security headers are in `public/_headers`; an address the site needs to load
+from must be allowed there. That file also keeps the site out of search engines
+until launch.
+
+After the first deployment, set the Site URL in Supabase to the live address
+followed by `/contribute`, and add the live address followed by `/**` to the
+Redirect URLs.
+
 ## Withdrawing a testimony
 
 A speaker can withdraw at any time, without giving a reason to the public.

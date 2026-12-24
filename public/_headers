@@ -1,0 +1,9 @@
+# Security headers, applied by Cloudflare Pages.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://vctikxfawaipnkqzezqc.supabase.co; media-src https://vctikxfawaipnkqzezqc.supabase.co; connect-src 'self' https://vctikxfawaipnkqzezqc.supabase.co; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  # Keeps the site out of search engines until launch. Remove when ready.
+  X-Robots-Tag: noindex
