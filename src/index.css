@@ -158,3 +158,6 @@ h2.woman-name { font-size: 1.25rem; margin-right: 32px; }
   .country-panel { top: auto; bottom: 16px; max-height: 50%; }
   .overlay-left { max-height: 45%; }
 }
+
+.testimony-body { white-space: pre-wrap; }
+.curated-flag { margin: 2px 0 0; font-size: 0.78rem; color: #a1dab4; }

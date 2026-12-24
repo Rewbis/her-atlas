@@ -12,10 +12,12 @@ interface FieldProps {
   maxLength?: number;
   step?: string;
   lang?: string;
+  /** For a filter: the wording of the empty option. */
+  any?: string;
 }
 
 /** One labelled input, textarea (rows) or select (options), with an optional hint. */
-export function Field({ label, hint, value, onChange, required, type = 'text', rows, options, maxLength, step, lang }: FieldProps) {
+export function Field({ label, hint, value, onChange, required, type = 'text', rows, options, maxLength, step, lang, any }: FieldProps) {
   const id = useId();
   const shared = {
     id, value, required, maxLength, lang,
@@ -24,11 +26,11 @@ export function Field({ label, hint, value, onChange, required, type = 'text', r
   };
   return (
     <div className="field">
-      <label htmlFor={id}>{label}{!required && <span className="optional"> (optional)</span>}</label>
+      <label htmlFor={id}>{label}{!required && any === undefined && <span className="optional"> (optional)</span>}</label>
       {hint && <p id={`${id}-hint`} className="hint">{hint}</p>}
       {options ? (
         <select {...shared}>
-          <option value="">Choose…</option>
+          <option value="">{any ?? 'Choose…'}</option>
           {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       ) : rows ? <textarea {...shared} rows={rows} /> : <input {...shared} type={type} step={step} />}

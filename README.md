@@ -8,12 +8,14 @@ Inspired by, but not affiliated with, other "world maps of women" projects.
 
 ## Status
 
-Milestone 5: contributor area at `/contribute.html` (magic-link sign-in, invites,
-forms for all three submission types) and server functions that remove hidden
-metadata from uploads. Earlier: database, access rules and audit log (4,
+Milestone 6: approvers review submissions at `/contribute.html` (queue, exact
+preview, comparison with the site, decisions, corrections, publishing, audit
+log), and published contributions appear on the globe. Email notifications are
+built but stay off until an email service is set up. Earlier: contributor area
+and removal of hidden metadata from uploads (5); database, access rules and audit log (4,
 [supabase/README.md](supabase/README.md)); choropleth, notable-women points and
-country panel (3); data build scripts and sources (2). Next: the approver's
-review dashboard (6).
+country panel (3); data build scripts and sources (2). Next: testimony
+safeguards and publishing media (7). All milestones: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Deferred features: [docs/ROADMAP.md](docs/ROADMAP.md).
 

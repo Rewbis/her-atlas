@@ -102,7 +102,7 @@ describe('accounts, approvers and invites', () => {
     await db.as(u.approver, `insert into public.invites (email) values ('any@example.test')`);
     await db.as(u.approver, `insert into public.invites (email) values ('other@example.test')`);
     assert.equal((await db.as(u.stranger, 'select * from public.invites')).length, 0);
-    assert.equal((await db.as(u.approver, 'select * from public.invites')).length, 3);
+    assert.equal((await db.as(u.approver, 'select * from public.invites where invited_by = $1', [u.approver])).length, 3);
   });
 
   test('invites validate email and country codes', async () => {
@@ -182,7 +182,7 @@ describe('drafts and country scope', () => {
     const gb = await db.as(u.gb, 'select id from public.submissions');
     assert.deepEqual(gb.map((r) => r.id), [sub.gbTestimony]);
     assert.equal((await db.as(u.other, 'select id from public.submissions')).length, 0);
-    assert.equal((await db.as(u.approver, 'select id from public.submissions')).length, 3);
+    assert.equal((await db.as(u.approver, 'select id from public.submissions where id = any($1)', [Object.values(sub)])).length, 3);
     await rejects(db.as(ANON, 'select * from public.submissions'), PERMISSION_DENIED);
   });
 
@@ -209,7 +209,7 @@ describe('drafts and country scope', () => {
        values ($1, 'This website only', current_date, 'Placeholder curator', 'Email the curator')`, [sub.gbTestimony]);
     assert.equal((await db.as(u.gb, 'select * from public.consent_records')).length, 1);
     assert.equal((await db.as(u.other, 'select * from public.consent_records')).length, 0);
-    assert.equal((await db.as(u.approver, 'select * from public.consent_records')).length, 1);
+    assert.equal((await db.as(u.approver, 'select * from public.consent_records where submission_id = $1', [sub.gbTestimony])).length, 1);
     await rejects(db.as(ANON, 'select * from public.consent_records'), PERMISSION_DENIED);
     // The signed-form path is written by the server only.
     await rejects(db.as(u.gb, `update public.consent_records set form_path = 'x' where submission_id = $1`, [sub.gbTestimony]), PERMISSION_DENIED);
@@ -247,7 +247,7 @@ describe('storage', () => {
     await db.owner(`insert into storage.objects (bucket_id, name) values ('review-media', 'r/clip.mp4'), ('consent-forms', 'c/form.pdf')`);
     assert.equal((await db.as(u.gb, 'select * from storage.objects')).length, 0);
     assert.equal((await db.as(ANON, 'select * from storage.objects')).length, 0);
-    const seen = await db.as(u.approver, 'select bucket_id from storage.objects order by bucket_id');
+    const seen = await db.as(u.approver, "select bucket_id from storage.objects where name in ('r/clip.mp4', 'c/form.pdf') order by bucket_id");
     assert.deepEqual(seen.map((r) => r.bucket_id), ['consent-forms', 'review-media']);
   });
 
@@ -363,7 +363,7 @@ describe('publishing', () => {
   });
 
   test('the public sees a sanitised copy only', async () => {
-    const rows = await db.as(ANON, 'select * from public.publications');
+    const rows = await db.as(ANON, 'select * from public.publications where submission_id = any($1)', [Object.values(sub)]);
     assert.equal(rows.length, 1);
     const p = rows[0];
     assert.equal(p.iso3, 'GBR');
@@ -444,7 +444,7 @@ describe('withdrawal', () => {
 
   test('an approver can withdraw on the speaker’s behalf', async () => {
     await db.as(u.approver, `select public.withdraw_submission($1, 'Speaker contacted the curator')`, [sub.anyTestimony]);
-    assert.equal((await db.as(ANON, 'select * from public.publications')).length, 0);
+    assert.equal((await db.as(ANON, 'select * from public.publications where submission_id = any($1)', [Object.values(sub)])).length, 0);
   });
 });
 
@@ -459,12 +459,64 @@ describe('suspended contributors', () => {
   });
 });
 
+describe('previews and notifications', () => {
+  test('only approvers can preview, and the preview matches what is published', async () => {
+    await rejects(db.as(u.gb, 'select public.preview_submission($1)', [sub.gbTestimony]), PERMISSION_DENIED);
+    await rejects(db.as(ANON, 'select public.preview_submission($1)', [sub.gbTestimony]), PERMISSION_DENIED);
+    const [p] = await db.as(u.approver, 'select public.preview_submission($1) as c', [sub.gbTestimony]);
+    const [live] = await db.as(u.approver, 'select content from public.publications where submission_id = $1 order by version desc limit 1', [sub.gbTestimony]);
+    assert.deepEqual(p.c, live.content);
+  });
+
+  test('each change tells the right people, never the person who made it', async () => {
+    const who = Object.fromEntries(Object.entries(u).map(([k, id]) => [id, k]));
+    const rows = await db.owner('select event, recipient_id from public.notifications where submission_id = $1 order by id', [sub.gbTestimony]);
+    // On the hosted database, real approvers are queued too: look at test accounts only.
+    const got = rows.filter((r) => who[r.recipient_id]).map((r) => `${r.event}:${who[r.recipient_id]}`).sort();
+    assert.deepEqual(got, [
+      'approved:gb', 'changes_requested:gb', 'published:gb',
+      'submitted:approver', 'submitted:approver', 'submitted:approver2', 'submitted:approver2',
+      'withdrawn:approver', 'withdrawn:approver2',
+    ]);
+  });
+
+  test('withdrawing a draft nobody has seen tells no one', async () => {
+    assert.equal((await db.owner('select 1 from public.notifications where submission_id = $1', [sub.otherWoman])).length, 0);
+  });
+
+  test('clients cannot read, claim or finish notifications', async () => {
+    for (const who of [ANON, u.gb, u.approver]) {
+      await rejects(db.as(who, 'select * from public.notifications'), PERMISSION_DENIED);
+      await rejects(db.as(who, 'select * from public.claim_notifications()'), PERMISSION_DENIED);
+      await rejects(db.as(who, 'select public.finish_notification(1, true)'), PERMISSION_DENIED);
+    }
+  });
+
+  test('each notification is handed out once, retried on failure, and dropped when stale', async () => {
+    // Only the test accounts' rows take part, whatever else is waiting (all rolled back).
+    await db.owner('delete from public.notifications where recipient_id <> all($1)', [Object.values(u)]);
+    await db.owner("update public.notifications set created_at = now() - interval '2 days' where event = 'withdrawn'");
+    const first = await db.as(SERVICE, 'select * from public.claim_notifications(50)');
+    assert.ok(first.length > 0 && first.every((r) => r.email.includes('@') && r.event !== 'withdrawn'));
+    assert.equal((await db.as(SERVICE, 'select * from public.claim_notifications(50)')).length, 0);
+    const [a, b] = first;
+    await db.as(SERVICE, 'select public.finish_notification($1, true)', [a.id]);
+    for (let i = 0; i < 3; i++) {
+      await db.as(SERVICE, 'select public.finish_notification($1, false)', [b.id]);
+      await db.as(SERVICE, 'select * from public.claim_notifications(50)');
+    }
+    const rows = await db.owner('select id, state from public.notifications where id = any($1)', [[a.id, b.id]]);
+    assert.deepEqual(Object.fromEntries(rows.map((r) => [r.id, r.state])), { [a.id]: 'sent', [b.id]: 'failed' });
+    assert.equal((await db.owner("select 1 from public.notifications where event = 'withdrawn' and state <> 'expired'")).length, 0);
+  });
+});
+
 describe('support services', () => {
   test('anyone reads; only approvers write', async () => {
     await rejects(db.as(u.gb, `insert into public.support_services (iso3, name, url) values ('GBR', 'X', 'https://example.test')`), PERMISSION_DENIED);
     await rejects(db.as(ANON, `insert into public.support_services (iso3, name, url) values ('GBR', 'X', 'https://example.test')`), PERMISSION_DENIED);
     await db.as(u.approver, `insert into public.support_services (iso3, name, url) values ('GBR', 'Example service', 'https://example.test')`);
-    assert.equal((await db.as(ANON, 'select * from public.support_services')).length, 1);
+    assert.equal((await db.as(ANON, 'select * from public.support_services where name = \'Example service\'')).length, 1);
   });
 });
 

@@ -13,16 +13,15 @@ Work pauses for review after each one.
 | 3 | Country colours, notable-women points, birth-year slider, country panel | Done |
 | 4 | Database, access rules and their tests, approver setup | Done |
 | 5 | Sign-in, invites, the three submission forms, metadata removal | Done; inviting people outside the Supabase team needs an email service |
-| 6 | Approver dashboard: review queue, preview, comparison with existing records, approve / reject / request changes, audit log view, email notifications | Next |
-| 7 | Testimony safeguards: consent, anonymity and withdrawal from start to finish, plus publishing media through a swappable provider | To do |
+| 6 | Approver dashboard: review queue, preview, comparison with existing records, approve / reject / request changes, audit log view, email notifications, published contributions on the globe | Done; notification emails need an email service |
+| 7 | Testimony safeguards: consent, anonymity and withdrawal from start to finish, plus publishing media through a swappable provider | Next |
 | 8 | Public launch: Cloudflare Pages deployment, accessibility pass (country search, list view without the globe), README, DATA_PROTECTION.md | To do |
 
 Some of 7 and 8 exists already. The database enforces the consent, anonymity
 and withdrawal rules, and GitHub runs the tests on every push.
 
-Still to place in a milestone: showing published contributions on the public
-globe (planned for 6), and the support-services list for each country (planned
-for 7).
+Still to place in a milestone: the support-services list for each country
+(planned for 7).
 
 # Deferred features
 

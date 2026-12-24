@@ -43,6 +43,7 @@ export interface Submission {
   target_ref: string | null;
   publish_after: string | null;
   updated_at: string;
+  submitted_at?: string | null;
 }
 
 interface DbError { code?: string; message: string }
@@ -68,12 +69,20 @@ export function must<T>(r: { data: T; error: DbError | null }): T {
 }
 
 /** Call a server function, surfacing the message it returns. */
-export async function callServer(name: 'invite' | 'uploads', body: object): Promise<void> {
-  const { error } = await db.functions.invoke(name, { body });
-  if (!error) return;
+export async function callServer(name: 'invite' | 'uploads' | 'notify', body: object): Promise<unknown> {
+  const { data, error } = await db.functions.invoke(name, { body });
+  if (!error) return data;
   const res: unknown = (error as { context?: unknown }).context;
   const detail = res instanceof Response ? ((await res.json().catch(() => null)) as { error?: string } | null) : null;
   throw new Error(detail?.error ?? 'Could not reach the server. Check your connection and try again.');
+}
+
+/**
+ * Send any queued notification emails. Never blocks or fails the action that
+ * caused them: whatever isn't sent now goes out with the next call.
+ */
+export async function sendNotifications(): Promise<boolean | null> {
+  try { return ((await callServer('notify', {})) as { configured?: boolean }).configured ?? null; } catch { return null; }
 }
 
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Try again.');

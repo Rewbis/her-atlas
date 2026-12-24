@@ -21,7 +21,7 @@ has already caught a difference the shim missed.
 
 ```sh
 npx supabase db push --remote "<SUPABASE_DB_URL>" --dry-run   # then again without --dry-run
-npx supabase functions deploy invite uploads --use-api --remote=<project ref>
+npx supabase functions deploy invite uploads notify --use-api --remote=<project ref>
 ```
 
 Functions need `SUPABASE_ACCESS_TOKEN` in the environment. Settings in
@@ -94,6 +94,22 @@ through the media adapter (milestone 7), never from these buckets.
 - `uploads` cleans a quarantined file, stores the clean copy and deletes the
   original. It also deletes files along with their rows; rows that point at a
   file cannot be deleted directly.
+- `notify` sends queued emails. The database queues one for each person a
+  change concerns, and never for the person who made it. Emails say only that
+  something changed, not what, who or where, because others may read them.
+
+To switch emails on, verify a sending domain with Resend, then:
+
+```sh
+npx supabase secrets set --env-file <private file> --remote=<project ref>
+```
+
+The file needs `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` and
+`CONTRIBUTE_URL` (the address of `contribute.html`). Keep it out of git. Resend
+stores email addresses and logs in the United States whichever sending region
+is chosen (checked 2026-12-24), so DATA_PROTECTION.md must cover it. Emails over
+a day old are dropped, so switching this on does not send old news. To use
+another service, add it to `functions/_shared/email.mjs`.
 
 Cleaning (`functions/_shared/strip.mjs`) keeps only what a file needs to display
 or play, works from the bytes rather than the file name, and refuses anything

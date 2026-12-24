@@ -1,5 +1,6 @@
 import type { IndicatorLayer, NotableWoman, Testimony } from '../lib/data';
 import type { Scale } from '../lib/scale';
+import TestimonyCard from './TestimonyCard';
 import WomanCard from './WomanCard';
 
 export interface LoadedLayer {
@@ -46,9 +47,11 @@ export default function CountryPanel({
                         <span className="muted"> (95% interval {scale.format(v.low)}–{scale.format(v.high)})</span>
                       )}
                       <span className="muted"> · {v.year} · </span>
-                      <a href={layer.source.url} target="_blank" rel="noreferrer" className="muted">
-                        {layer.source.publisher}
-                      </a>
+                      {v.corrected ? (
+                        <a href={v.sourceUrl} target="_blank" rel="noreferrer" className="muted">Corrected by a contributor: source</a>
+                      ) : (
+                        <a href={layer.source.url} target="_blank" rel="noreferrer" className="muted">{layer.source.publisher}</a>
+                      )}
                     </>
                   ) : (
                     <span className="muted">No data</span>
@@ -63,7 +66,7 @@ export default function CountryPanel({
       <section aria-labelledby="sec-women">
         <h3 id="sec-women">Notable women</h3>
         {womenTotal === 0 ? (
-          <p className="muted">No women born here are in the automated Wikidata selection yet.</p>
+          <p className="muted">No women born here are listed yet.</p>
         ) : (
           <>
             <p className="muted small">
@@ -71,6 +74,7 @@ export default function CountryPanel({
               {hiddenByFilter > 0 && <> ({hiddenByFilter} hidden by the birth-year filter)</>}. Selected
               automatically from Wikidata by birthplace, balancing occupations and including women without
               English Wikipedia articles.
+              {women.some((w) => w.curated) && ' Entries marked “Added by a contributor” were reviewed before publication.'}
             </p>
             <div className="women-list">
               {women.map((w) => (
@@ -92,21 +96,7 @@ export default function CountryPanel({
         {testimonies.length === 0 ? (
           <p className="muted">No testimonies for this country yet.</p>
         ) : (
-          testimonies.map((t) => (
-            <article key={t.id} className={`testimony${t.placeholder ? ' is-placeholder' : ''}`} lang={t.language}>
-              {t.placeholder && <p className="placeholder-flag">Placeholder: not a real testimony</p>}
-              <h4>{t.title}</h4>
-              {t.contentNotes.length > 0 ? (
-                <details>
-                  <summary>Content note: {t.contentNotes.join(', ')}. Show testimony</summary>
-                  <p>{t.body}</p>
-                </details>
-              ) : (
-                <p>{t.body}</p>
-              )}
-              <p className="muted small">{t.attribution}</p>
-            </article>
-          ))
+          testimonies.map((t) => <TestimonyCard key={t.id} testimony={t} />)
         )}
       </section>
     </>

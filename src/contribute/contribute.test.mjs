@@ -29,3 +29,13 @@ test('forms explain what is missing or wrong', () => {
   assert.throws(() => consentRow({ ...blankForm, scopeWhere: 'Here' }, false), /partly/);
   assert.equal(targetRef('indicator_correction', { ...blankForm, indicatorId: 'x', iso3: 'GBR' }), 'indicator:x:GBR');
 });
+
+test('comparison shows only real changes, and empty fields keep their value for a known woman', async () => {
+  const { compare } = await import('./compare.ts');
+  const before = { name: 'A', born: 1900, occupations: ['poet'], place: 'X' };
+  const after = { name: 'A', born: 1901, occupations: ['poet'], place: null, note: '' };
+  const changed = (keep) => compare(before, after, keep).filter((r) => r.changed).map((r) => [r.label, r.before, r.after]);
+  assert.deepEqual(changed(true), [['Born', '1900', '1901']]);
+  assert.deepEqual(changed(false), [['Born', '1900', '1901'], ['Birthplace', 'X', '']]);
+  assert.deepEqual(compare({ value: 0 }, { value: 0 }).map((r) => r.after), ['0']);
+});

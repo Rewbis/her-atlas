@@ -6,10 +6,21 @@ import {
   type Kind, type Profile, type Submission,
 } from './api';
 import { Field } from './fields';
+import AuditLog from './AuditLog';
 import People from './People';
+import ReviewItem from './ReviewItem';
+import ReviewQueue from './ReviewQueue';
+import { NO_FILTERS, type Filters } from './filters';
 import SubmissionEditor from './SubmissionEditor';
 
-type View = { name: 'list' } | { name: 'people' } | { name: 'edit'; id: string | null; kind: Kind };
+type View = { name: 'list' } | { name: 'queue' } | { name: 'review'; id: string } | { name: 'people' } | { name: 'audit' } | { name: 'edit'; id: string | null; kind: Kind };
+
+const TABS: ['queue' | 'list' | 'people' | 'audit', string, View['name'][]][] = [
+  ['queue', 'Review', ['queue', 'review']],
+  ['list', 'My submissions', ['list', 'edit']],
+  ['people', 'People', ['people']],
+  ['audit', 'Audit log', ['audit']],
+];
 
 export default function ContributeApp() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -88,6 +99,7 @@ function Member({ userId }: { userId: string }) {
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [names, setNames] = useState<Record<string, string>>({});
   const [view, setView] = useState<View>({ name: 'list' });
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS); // kept while an item is open
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -97,7 +109,9 @@ function Member({ userId }: { userId: string }) {
           db.from('profiles').select('id, email, role, status, display_name, country_scope').eq('id', userId).maybeSingle(),
           loadCountryNames(),
         ]);
-        setProfile(must(p) as Profile | null);
+        const me = must(p) as Profile | null;
+        setProfile(me);
+        if (me?.role === 'approver') setView({ name: 'queue' });
         setNames(n);
       } catch (e) { setError(errorText(e)); }
     })();
@@ -121,11 +135,16 @@ function Member({ userId }: { userId: string }) {
     <>
       {profile.role === 'approver' && (
         <nav className="tabs" aria-label="Contributor area">
-          <button type="button" aria-current={view.name !== 'people' ? 'page' : undefined} onClick={back}>Submissions</button>
-          <button type="button" aria-current={view.name === 'people' ? 'page' : undefined} onClick={() => setView({ name: 'people' })}>People</button>
+          {TABS.map(([name, label, views]) => (
+            <button key={name} type="button" aria-current={views.includes(view.name) ? 'page' : undefined}
+              onClick={() => setView({ name } as View)}>{label}</button>
+          ))}
         </nav>
       )}
-      {view.name === 'people' ? <People names={names} />
+      {view.name === 'queue' ? <ReviewQueue filters={filters} setFilters={setFilters} names={names} open={(id) => setView({ name: 'review', id })} />
+        : view.name === 'review' ? <ReviewItem key={view.id} id={view.id} profile={profile} names={names} onBack={() => setView({ name: 'queue' })} />
+        : view.name === 'audit' ? <AuditLog />
+        : view.name === 'people' ? <People names={names} />
         : view.name === 'edit' ? <SubmissionEditor key={view.id ?? 'new'} id={view.id} kind={view.kind} profile={profile} names={names} onBack={back} />
         : <SubmissionList profile={profile} names={names} open={(id, kind) => setView({ name: 'edit', id, kind })} />}
     </>

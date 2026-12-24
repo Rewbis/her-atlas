@@ -54,6 +54,8 @@ export interface IndicatorValue {
   high?: number;
   source: string;
   sourceUrl: string;
+  /** True when a reviewed contribution replaced the dataset's figure. */
+  corrected?: boolean;
 }
 
 export interface IndicatorLayer extends IndicatorMeta {
@@ -104,6 +106,8 @@ export interface NotableWoman {
   hasEnglishWikipedia: boolean;
   sitelinks: number;
   curated: boolean;
+  /** Sources given by the contributor, for entries added through review. */
+  sourceUrls?: string[];
 }
 
 interface WomenFile {
@@ -114,8 +118,9 @@ interface WomenFile {
 export const loadWomen = once(async () => (await getJson<WomenFile>('notable-women.json', 'notable women')).women);
 
 // ---------- Testimonies ----------
-// Until the Supabase backend exists (milestone 4+), only clearly labelled
-// PLACEHOLDER examples are shown. No real testimony is ever stored in this repo.
+// Real testimonies come from the database (see publications.ts). Until the first
+// one is published, clearly labelled PLACEHOLDER examples are shown instead.
+// No real testimony is ever stored in this repo.
 
 export interface Testimony {
   id: string;
@@ -126,6 +131,8 @@ export interface Testimony {
   attribution: string; // pseudonym or "Anonymous"; never a real name unless consented
   contentNotes: string[];
   placeholder: boolean;
+  translationEn?: string | null;
+  translatedBy?: string | null;
 }
 
 export const loadTestimonies = once(async () =>

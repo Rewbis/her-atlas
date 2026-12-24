@@ -7,8 +7,9 @@ import WomanCard from './components/WomanCard';
 import { loadCountries, type CountryFeature } from './lib/countries';
 import {
   loadCountryNames, loadIndicator, loadIndicatorIndex, loadTestimonies, loadWomen,
-  type IndicatorMeta, type NotableWoman, type Testimony,
+  type IndicatorLayer, type IndicatorMeta, type NotableWoman, type Testimony,
 } from './lib/data';
+import { applyCorrections, loadPublications, mergeWomen, publishedTestimonies, type Publication } from './lib/publications';
 import { buildScale } from './lib/scale';
 import { makeYearScale } from './lib/yearScale';
 
@@ -23,9 +24,10 @@ export default function App() {
   const [countries, setCountries] = useState<CountryFeature[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [layerIndex, setLayerIndex] = useState<IndicatorMeta[]>([]);
-  const [layers, setLayers] = useState<Record<string, LoadedLayer>>({});
-  const [women, setWomen] = useState<NotableWoman[]>([]);
-  const [testimonies, setTestimonies] = useState<Testimony[]>([]);
+  const [baseLayers, setBaseLayers] = useState<IndicatorLayer[]>([]);
+  const [baseWomen, setBaseWomen] = useState<NotableWoman[]>([]);
+  const [placeholders, setPlaceholders] = useState<Testimony[]>([]);
+  const [publications, setPublications] = useState<Publication[]>([]);
   const [fatal, setFatal] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
 
@@ -45,12 +47,11 @@ export default function App() {
     loadIndicatorIndex().then(async (index) => {
       setLayerIndex(index);
       const loaded = await Promise.all(index.map((m) => loadIndicator(m.id).catch((e: Error) => { warn(e); return null; })));
-      const map: Record<string, LoadedLayer> = {};
-      for (const layer of loaded) if (layer) map[layer.id] = { layer, scale: buildScale(layer) };
-      setLayers(map);
+      setBaseLayers(loaded.filter((l) => l !== null));
     }, warn);
-    loadWomen().then(setWomen, warn);
-    loadTestimonies().then(setTestimonies, warn);
+    loadWomen().then(setBaseWomen, warn);
+    loadTestimonies().then(setPlaceholders, warn);
+    loadPublications().then(setPublications, warn);
   }, []);
 
   // ---------- Derived data ----------
@@ -59,6 +60,24 @@ export default function App() {
     (iso3: string) => featureByIso.get(iso3)?.properties.nameLong ?? names[iso3] ?? iso3,
     [featureByIso, names],
   );
+
+  // Published contributions are laid over the static data.
+  const layers = useMemo(() => {
+    const map: Record<string, LoadedLayer> = {};
+    for (const base of baseLayers) {
+      const layer = applyCorrections(base, publications);
+      map[layer.id] = { layer, scale: buildScale(layer) };
+    }
+    return map;
+  }, [baseLayers, publications]);
+  const women = useMemo(() => mergeWomen(baseWomen, publications, (iso3) => {
+    const p = featureByIso.get(iso3)?.properties;
+    return p ? { lat: p.labelLat, lng: p.labelLng } : null;
+  }), [baseWomen, publications, featureByIso]);
+  const testimonies = useMemo(() => {
+    const real = publishedTestimonies(publications);
+    return real.length ? real : placeholders;
+  }, [publications, placeholders]);
 
   const yearScale = useMemo(() => {
     const years = women.map((w) => w.born).filter((y): y is number => y != null);

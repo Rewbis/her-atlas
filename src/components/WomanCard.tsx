@@ -20,6 +20,10 @@ const langName = (() => {
   };
 })();
 
+const hostName = (url: string) => {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return 'link'; }
+};
+
 export default function WomanCard({ woman: w, contextIso3, countryName, onSelectCountry, highlighted, headingLevel = 'h3' }: Props) {
   const H = headingLevel;
   const life = formatLifespan(w.born, w.died);
@@ -31,6 +35,7 @@ export default function WomanCard({ woman: w, contextIso3, countryName, onSelect
         {w.name}
         {life && <span className="woman-life"> {life}</span>}
       </H>
+      {w.curated && <p className="curated-flag">Added by a contributor</p>}
       {w.occupations.length > 0 && <p className="woman-occ">{w.occupations.join(' · ')}</p>}
       {w.description && <p className="woman-desc">{w.description}</p>}
       <p className="woman-meta">
@@ -53,18 +58,28 @@ export default function WomanCard({ woman: w, contextIso3, countryName, onSelect
         )}
       </p>
       <p className="woman-links">
-        Wikipedia:{' '}
-        {w.wikipedia.map((a, i) => (
-          <span key={a.url}>
-            {i > 0 && ' · '}
-            <a href={a.url} target="_blank" rel="noreferrer" hrefLang={a.lang}>
-              {langName(a.lang)}
-            </a>
-          </span>
-        ))}
-        {' · '}
-        <a href={`https://www.wikidata.org/wiki/${w.id}`} target="_blank" rel="noreferrer">Wikidata</a>
+        {w.wikipedia.length > 0 && (
+          <>
+            Wikipedia:{' '}
+            {w.wikipedia.map((a, i) => (
+              <span key={a.url}>
+                {i > 0 && ' · '}
+                <a href={a.url} target="_blank" rel="noreferrer" hrefLang={a.lang}>{langName(a.lang)}</a>
+              </span>
+            ))}
+            {' · '}
+          </>
+        )}
+        {/^Q\d+$/.test(w.id) && <a href={`https://www.wikidata.org/wiki/${w.id}`} target="_blank" rel="noreferrer">Wikidata</a>}
       </p>
+      {!!w.sourceUrls?.length && (
+        <p className="woman-links">
+          Sources:{' '}
+          {w.sourceUrls.map((url, i) => (
+            <span key={url}>{i > 0 && ' · '}<a href={url} target="_blank" rel="noreferrer">{hostName(url)}</a></span>
+          ))}
+        </p>
+      )}
     </article>
   );
 }

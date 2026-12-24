@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { CONTENT_WARNINGS } from '../lib/contentWarnings';
 import { loadIndicatorIndex, type IndicatorMeta } from '../lib/data';
 import {
-  KIND_LABEL, STATUS_LABEL, callServer, db, errorText, formatDate, must,
+  KIND_LABEL, STATUS_LABEL, callServer, db, errorText, formatDate, must, sendNotifications,
   type Kind, type Profile, type Submission,
 } from './api';
+import { toNotes, type CommentRow, type Note, type ReviewRow } from './notes';
 import { Check, Field } from './fields';
 import FilesSection, { type Media } from './FilesSection';
 import { blankForm, consentRow, detailsRow, formFrom, targetRef, type Form } from './formModel';
@@ -14,14 +16,6 @@ const DETAILS_TABLE: Record<Kind, string> = {
   indicator_correction: 'indicator_correction_details',
 };
 
-const WARNINGS: [string, string][] = [
-  ['domestic_violence', 'Domestic violence'], ['sexual_violence', 'Sexual violence'], ['child_abuse', 'Child abuse'],
-  ['self_harm', 'Self-harm'], ['suicide', 'Suicide'], ['death_and_bereavement', 'Death and bereavement'],
-  ['war_and_conflict', 'War and conflict'], ['torture', 'Torture'], ['trafficking', 'Trafficking'],
-  ['discrimination', 'Discrimination'], ['medical', 'Medical'], ['reproductive_health', 'Reproductive health'],
-];
-
-interface Note { id: string; who: string; body: string; at: string }
 
 interface Props {
   id: string | null;
@@ -29,9 +23,11 @@ interface Props {
   profile: Profile;
   names: Record<string, string>;
   onBack: () => void;
+  /** An approver correcting someone's submission from the review page. */
+  reviewing?: boolean;
 }
 
-export default function SubmissionEditor({ id: startId, kind, profile, names, onBack }: Props) {
+export default function SubmissionEditor({ id: startId, kind, profile, names, onBack, reviewing }: Props) {
   const [id, setId] = useState(startId);
   const [submission, setSubmission] = useState<Submission | null>(null);
   const [form, setForm] = useState<Form>(blankForm);
@@ -69,14 +65,7 @@ export default function SubmissionEditor({ id: startId, kind, profile, names, on
     setFormPath(consent?.form_path ?? null);
     setMedia(must(m) as Media[]);
     if (resetForm) setForm(formFrom(sub, must(d) as Record<string, unknown> | null, consent));
-    const reviews = must(r) as { id: string; decision: string; reason: string | null; created_at: string }[];
-    const comments = must(com) as { id: string; author_id: string; body: string; created_at: string }[];
-    setNotes([
-      ...reviews.filter((x) => x.reason).map((x) => ({
-        id: x.id, who: x.decision === 'rejected' ? 'Reviewer (rejected)' : 'Reviewer', body: x.reason!, at: x.created_at,
-      })),
-      ...comments.map((x) => ({ id: x.id, who: x.author_id === profile.id ? 'You' : 'Reviewer', body: x.body, at: x.created_at })),
-    ].sort((a, b) => a.at.localeCompare(b.at)));
+    setNotes(toNotes(must(r) as ReviewRow[], must(com) as CommentRow[], (author) => (author === profile.id ? 'You' : 'Reviewer')));
   }, [kind, profile.id]);
 
   useEffect(() => {
@@ -98,7 +87,9 @@ export default function SubmissionEditor({ id: startId, kind, profile, names, on
   }, [dirty]);
 
   const status = submission?.status ?? 'draft';
-  const editable = status === 'draft' || status === 'changes_requested';
+  const editable = reviewing
+    ? ['submitted', 'changes_requested', 'approved', 'published'].includes(status)
+    : status === 'draft' || status === 'changes_requested';
 
   const save = async (): Promise<string> => {
     // Check everything before writing anything.
@@ -135,10 +126,11 @@ export default function SubmissionEditor({ id: startId, kind, profile, names, on
     setBusy(false);
   };
 
-  const onSave = (e: FormEvent) => { e.preventDefault(); void run(save, 'Draft saved.'); };
+  const onSave = (e: FormEvent) => { e.preventDefault(); void run(save, reviewing ? 'Corrections saved.' : 'Draft saved.'); };
   const onSubmit = () => run(async () => {
     const sid = await save();
     must(await db.rpc('submit_submission', { p_id: sid }));
+    void sendNotifications();
     await load(sid, false);
   }, 'Sent for review.');
   const leave = () => { if (!dirty || window.confirm('Leave without saving your changes?')) onBack(); };
@@ -150,11 +142,12 @@ export default function SubmissionEditor({ id: startId, kind, profile, names, on
 
   return (
     <>
-      <p><button type="button" className="link" onClick={leave}>← Your submissions</button></p>
+      <p><button type="button" className="link" onClick={leave}>{reviewing ? '← Back to the review' : '← Your submissions'}</button></p>
       {/* noValidate: a draft may be incomplete; save() explains what it needs. */}
       <form className="card" onSubmit={onSave} noValidate>
         <h2 ref={heading} tabIndex={-1}>{KIND_LABEL[kind]} <span className={`status status-${status}`}>{STATUS_LABEL[status]}</span></h2>
-        {status === 'changes_requested' && <p>The reviewer asked for changes. See the messages below, edit, then send it again.</p>}
+        {reviewing && <p>You are correcting someone else’s submission. Every change is recorded in the audit log.{status === 'published' && ' The public page stays as it is until you publish the changes.'}</p>}
+        {!reviewing && status === 'changes_requested' && <p>The reviewer asked for changes. See the messages below, edit, then send it again.</p>}
         {!editable && <p>This can’t be edited now. The details are shown for reference.</p>}
 
         <fieldset disabled={!editable || busy}>
@@ -168,9 +161,9 @@ export default function SubmissionEditor({ id: startId, kind, profile, names, on
         <p role="status" className="done">{done}</p>
         {editable && (
           <div className="actions">
-            <button type="submit" className="secondary" disabled={busy}>Save draft</button>
-            <button type="button" disabled={busy} onClick={onSubmit}>Save and send for review</button>
-            {id && status === 'draft' && (
+            <button type="submit" className="secondary" disabled={busy}>{reviewing ? 'Save corrections' : 'Save draft'}</button>
+            {!reviewing && <button type="button" disabled={busy} onClick={onSubmit}>Save and send for review</button>}
+            {id && !reviewing && status === 'draft' && (
               <button type="button" className="danger" disabled={busy} onClick={() => {
                 if (window.confirm('Delete this draft and its files? This cannot be undone.')) {
                   void run(async () => { await callServer('uploads', { action: 'delete_draft', submission_id: id }); onBack(); }, '');
@@ -185,8 +178,8 @@ export default function SubmissionEditor({ id: startId, kind, profile, names, on
         <FilesSection submissionId={id} userId={profile.id} media={media} formPath={formPath} hasConsent={hasConsent}
           editable={editable} reload={() => load(id!, false)} />
       )}
-      {id && status !== 'draft' && <Messages id={id} notes={notes} canPost={status !== 'withdrawn'} reload={() => load(id, false)} />}
-      {id && !['draft', 'rejected', 'withdrawn'].includes(status) && <Withdraw id={id} published={status === 'published'} reload={() => load(id, false)} />}
+      {id && !reviewing && status !== 'draft' && <Messages id={id} notes={notes} canPost={status !== 'withdrawn'} reload={() => load(id, false)} />}
+      {id && !reviewing && !['draft', 'rejected', 'withdrawn'].includes(status) && <Withdraw id={id} published={status === 'published'} reload={() => load(id, false)} />}
     </>
   );
 }
@@ -224,7 +217,7 @@ function TestimonyFields({ form, set }: { form: Form; set: Setter }) {
       <fieldset>
         <legend>Content warnings</legend>
         <div className="check-grid">
-          {WARNINGS.map(([tag, label]) => (
+          {Object.entries(CONTENT_WARNINGS).map(([tag, label]) => (
             <Check key={tag} label={label} checked={form.warnings.includes(tag)}
               onChange={(on) => set('warnings')(on ? [...form.warnings, tag] : form.warnings.filter((w) => w !== tag))} />
           ))}
@@ -290,7 +283,7 @@ function IndicatorFields({ form, set, indicators }: { form: Form; set: Setter; i
   );
 }
 
-function Messages({ id, notes, canPost, reload }: { id: string; notes: Note[]; canPost: boolean; reload: () => Promise<void> }) {
+export function Messages({ id, notes, canPost, reload, title = 'Messages with the reviewer' }: { title?: string; id: string; notes: Note[]; canPost: boolean; reload: () => Promise<void> }) {
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -306,7 +299,7 @@ function Messages({ id, notes, canPost, reload }: { id: string; notes: Note[]; c
   };
   return (
     <form className="card" onSubmit={send}>
-      <h2>Messages with the reviewer</h2>
+      <h2>{title}</h2>
       {notes.length === 0 && <p className="muted">No messages yet.</p>}
       {notes.map((n) => (
         <div className="comment" key={n.id}>
@@ -325,7 +318,7 @@ function Messages({ id, notes, canPost, reload }: { id: string; notes: Note[]; c
   );
 }
 
-function Withdraw({ id, published, reload }: { id: string; published: boolean; reload: () => Promise<void> }) {
+export function Withdraw({ id, published, reload }: { id: string; published: boolean; reload: () => Promise<void> }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -335,6 +328,7 @@ function Withdraw({ id, published, reload }: { id: string; published: boolean; r
     setBusy(true); setError('');
     try {
       must(await db.rpc('withdraw_submission', { p_id: id, p_reason: reason }));
+      void sendNotifications();
       await reload();
     } catch (err) { setError(errorText(err)); setBusy(false); }
   };
