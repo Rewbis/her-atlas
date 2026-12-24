@@ -3,7 +3,7 @@
 // The tests share one database and build on each other in order:
 // accounts -> drafts -> review -> publish -> withdraw.
 
-import { before, describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ANON, SERVICE, CHECK_FAILED, INVALID_STATE, NOT_FOUND, PERMISSION_DENIED, freshDb, rejects,
@@ -37,6 +37,7 @@ async function addTestimony(who, id, extra = {}) {
 before(async () => {
   db = await freshDb();
 });
+after(() => db?.close());
 
 describe('schema hygiene', () => {
   test('every table in public has RLS enabled', async () => {
@@ -257,6 +258,30 @@ describe('storage', () => {
     // Video needs a cleaning service we don't have yet (docs/ROADMAP.md).
     const video = await db.owner(`select id from storage.buckets where array_to_string(allowed_mime_types, ',') like '%video/%'`);
     assert.deepEqual(video, []);
+  });
+});
+
+describe('server access', () => {
+  test('the server role can touch only what its functions need', async () => {
+    const rows = await db.owner(`
+      select c.relname as t, string_agg(p.priv, ',' order by p.priv) as privs
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      cross join (values ('DELETE'), ('INSERT'), ('SELECT'), ('UPDATE')) p(priv)
+      where n.nspname = 'public' and c.relkind = 'r' and has_table_privilege('service_role', c.oid, p.priv)
+      group by 1 order by 1`);
+    assert.deepEqual(Object.fromEntries(rows.map((r) => [r.t, r.privs])), {
+      consent_records: 'DELETE,SELECT', media_assets: 'DELETE,INSERT,SELECT,UPDATE',
+      profiles: 'SELECT', submissions: 'DELETE,SELECT',
+    });
+  });
+
+  test('rows pointing at stored files cannot be deleted directly', async () => {
+    const id = await newSubmission(u.gb, 'testimony', 'GBR');
+    const [m] = await db.as(SERVICE, `insert into public.media_assets (submission_id, kind, review_path) values ($1, 'audio', 'x.mp3') returning id`, [id]);
+    assert.equal((await db.as(u.gb, 'delete from public.media_assets where id = $1 returning id', [m.id])).length, 0);
+    assert.equal((await db.as(u.gb, 'delete from public.submissions where id = $1 returning id', [id])).length, 0);
+    await db.as(SERVICE, 'delete from public.media_assets where id = $1', [m.id]);
+    assert.equal((await db.as(u.gb, 'delete from public.submissions where id = $1 returning id', [id])).length, 1);
   });
 });
 

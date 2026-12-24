@@ -66,7 +66,9 @@ grant execute on function storage.foldername(text) to anon, authenticated, servi
 
 -- Supabase grants the API roles broad default privileges on public; the
 -- migrations must narrow them. Reproduce that so the tests prove they do.
+-- service_role gets no table grants: that is how our hosted project behaves
+-- (checked 2026-12-24), so the migrations must grant what the server needs.
 grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant all on sequences to anon, authenticated;
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
