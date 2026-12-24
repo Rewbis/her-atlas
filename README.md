@@ -8,10 +8,12 @@ Inspired by, but not affiliated with, other "world maps of women" projects.
 
 ## Status
 
-Milestone 4: Supabase schema, row-level security, workflow functions, audit
-log and RLS tests ([supabase/README.md](supabase/README.md)). Not yet connected
-to the site. Earlier: choropleth, notable-women points and country panel (3);
-data build scripts and sources (2).
+Milestone 5: contributor area at `/contribute.html` (magic-link sign-in, invites,
+forms for all three submission types) and server functions that remove hidden
+metadata from uploads. Earlier: database, access rules and audit log (4,
+[supabase/README.md](supabase/README.md)); choropleth, notable-women points and
+country panel (3); data build scripts and sources (2). Next: the approver's
+review dashboard (6).
 
 Deferred features: [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -26,6 +28,12 @@ npm run data:indicators   # WHO, OWID, World Bank  -> public/data/indicators/
 npm run data:women        # Wikidata (slow, ~4h; resumable via scripts/.cache)
 npm run test:scripts
 npm run test:db           # migrations + RLS tests in an in-process Postgres (no Docker)
+npm run test:functions    # metadata removal and contributor form tests
+
+# These use the hosted project in .env:
+npm run test:db:hosted    # same RLS tests on the real database, rolled back at the end
+npm run test:e2e          # sign-in, rules and uploads with a temporary account
+npm run db:seed-approver  # make everyone in APPROVER_EMAILS an approver
 ```
 
 Data sources and exact endpoints: [scripts/SOURCES.md](scripts/SOURCES.md).

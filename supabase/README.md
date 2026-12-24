@@ -12,9 +12,25 @@ so they need no Docker and no Supabase project. `tests/supabase-shim.sql`
 stands in for the parts of Supabase the migrations rely on: the `anon`,
 `authenticated` and `service_role` roles, `auth.users`, `auth.uid()`, a minimal
 `storage` schema, and Supabase's broad default grants (so the tests prove the
-migrations narrow them). The shim is **test-only**. Before relying on the
-policies in production, run the migrations against a real Supabase database
-too (milestone 5, when the project exists).
+migrations narrow them). The shim is **test-only**.
+`npm run test:db:hosted` runs the same tests against the real project inside a
+transaction that is always rolled back. Run it after changing a migration: it
+has already caught a difference the shim missed.
+
+## Applying changes to the hosted project
+
+```sh
+npx supabase db push --remote "<SUPABASE_DB_URL>" --dry-run   # then again without --dry-run
+npx supabase functions deploy invite uploads --use-api --remote=<project ref>
+```
+
+Functions need `SUPABASE_ACCESS_TOKEN` in the environment. Settings in
+`config.toml` do not reach the hosted project; set these in the dashboard:
+
+- sign-up off;
+- Site URL and Redirect URLs (Authentication > URL Configuration);
+- an email service (SMTP). Without one, Supabase only emails the project's own
+  team, and only 2 messages an hour, so contributors cannot be invited.
 
 ## Roles
 
@@ -70,6 +86,19 @@ only approvers can read. Withdrawal unpublishes at once and keeps history.
 
 All three are private, with file type and size limits. Published media goes out
 through the media adapter (milestone 7), never from these buckets.
+
+## Server functions
+
+- `invite` saves the invite as the signed-in approver, creates the account and
+  sends the email. If the email fails, the invite and account are removed.
+- `uploads` cleans a quarantined file, stores the clean copy and deletes the
+  original. It also deletes files along with their rows; rows that point at a
+  file cannot be deleted directly.
+
+Cleaning (`functions/_shared/strip.mjs`) keeps only what a file needs to display
+or play, works from the bytes rather than the file name, and refuses anything
+unusual. It does not change what can be seen or heard. Colour profiles are
+dropped, so some photos may look slightly different.
 
 ## Audit log
 

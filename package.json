@@ -13,10 +13,14 @@
     "data:indicators": "node scripts/build-indicators.mjs",
     "data:women": "node scripts/build-notable-women.mjs",
     "data": "npm run data:countries && npm run data:indicators && npm run data:women",
-    "test:db": "node --test \"supabase/tests/*.test.mjs\"",
-    "test:db:hosted": "node scripts/test-hosted.mjs"
+    "test:db": "node --test supabase/tests/rls.test.mjs",
+    "test:db:hosted": "node scripts/test-hosted.mjs",
+    "db:seed-approver": "node --env-file=.env scripts/seed-approver.mjs",
+    "test:functions": "node --test supabase/tests/strip.test.mjs src/contribute/contribute.test.mjs",
+    "test:e2e": "node --env-file=.env scripts/e2e-uploads.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-globe.gl": "^2.38.0",
@@ -31,7 +35,9 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.94.0",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
+    "supabase": "^3.8.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   },

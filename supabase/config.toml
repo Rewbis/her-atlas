@@ -13,4 +13,5 @@ site_url = "http://localhost:5173"
 enable_signup = false
 
 [auth.email]
-enable_signup = false
+# Magic links stay on; new accounts are blocked by enable_signup above.
+enabled = true

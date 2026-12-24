@@ -217,7 +217,8 @@ export default function App() {
       <footer className="app-footer">
         <span>
           Borders: Natural Earth (public domain); they don't imply any position on disputed territory.
-          Notable women: Wikidata (CC0). Indicator sources are named in each legend.
+          Notable women: Wikidata (CC0). Indicator sources are named in each legend.{' '}
+          <a href="/contribute.html">Contributor sign-in</a>
         </span>
       </footer>
     </div>

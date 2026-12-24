@@ -31,3 +31,6 @@ dist-ssr
 # Data build cache
 scripts/.cache/
 public/data/*.partial.json
+
+# Supabase CLI local state
+supabase/.temp/

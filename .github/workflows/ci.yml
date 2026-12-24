@@ -21,6 +21,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run test:scripts
+      - run: npm run test:functions
       - name: Database migrations and RLS tests
         run: npm run test:db
       - run: npm run build
