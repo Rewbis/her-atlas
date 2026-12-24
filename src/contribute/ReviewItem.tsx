@@ -214,7 +214,7 @@ function Preview({ submission: s, content, live, names, files }: { files: Loaded
   return (
     <>
       <div className="preview">
-        {s.kind === 'testimony' && <TestimonyCard testimony={toTestimony(s, withPrivateLinks(content as unknown as TestimonyContent, files))} />}
+        {s.kind === 'testimony' && <><h3 className="visually-hidden">Testimony</h3><TestimonyCard testimony={toTestimony(s, withPrivateLinks(content as unknown as TestimonyContent, files))} /></>}
         {s.kind === 'notable_woman' && woman?.shown && <WomanCard woman={woman.shown} contextIso3={s.iso3} countryName={name} />}
         {layer && <p><strong>{name(s.iso3)}</strong><br />{layer.title}: {buildScale(layer).format(Number(figure.value))} ({figure.year})</p>}
       </div>

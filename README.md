@@ -8,15 +8,31 @@ Inspired by, but not affiliated with, other "world maps of women" projects.
 
 ## Status
 
-Milestone 7: testimonies are published with their recordings, pictures and linked
-videos; publication ends when consent does; withdrawal deletes the public files;
-approvers keep a list of support services for each country. Earlier: review and
-publishing (6); contributor area and removal of hidden file details (5);
-database, access rules and audit log (4, [supabase/README.md](supabase/README.md));
-colours, points and country panel (3); data scripts and sources (2). Notification
-emails stay off until an email service is set up. Next: public launch (8). All milestones: [docs/ROADMAP.md](docs/ROADMAP.md).
+All eight milestones are built: [docs/ROADMAP.md](docs/ROADMAP.md) lists them, what must
+happen before launch, and the features left out for now. The site is at
+https://her-atlas.pages.dev, hidden from search engines until launch. **No real testimony
+should be published until the first list in [docs/DATA_PROTECTION.md](docs/DATA_PROTECTION.md)
+is done.**
 
-Deferred features: [docs/ROADMAP.md](docs/ROADMAP.md).
+## What is where
+
+| Address | What it is |
+|---|---|
+| `/` | The globe, country search, and the same information as a list |
+| `/about` | Sources, licences and how testimonies are handled |
+| `/privacy` | Privacy notice (draft) |
+| `/contribute` | Contributor and approver area, by invitation |
+
+The database and its rules: [supabase/README.md](supabase/README.md).
+
+## Accessibility
+
+The target is WCAG 2.2 AA. Everything on the globe can also be reached from the country
+search and the list, by keyboard. The list appears by itself where 3D graphics are not
+available. The globe keeps still for people whose device asks for less motion, and anyone
+can stop it. On 2026-12-24 every page and contributor screen was checked automatically with
+axe-core and the two faults it found were fixed. Text contrast is at least 6.6:1. Automatic checks find only some
+problems: it has not been tried with a real screen reader.
 
 ## Putting the site online
 
@@ -56,7 +72,7 @@ A speaker can withdraw at any time, without giving a reason to the public.
 The reason is private to the contributor and approvers. Withdrawal is final. The
 reviewed files, consent form and version history stay in private storage for
 approvers. How long to keep them, and how to erase them on request, needs legal
-review (milestone 8). Nobody can recall copies other people have already saved.
+review ([docs/DATA_PROTECTION.md](docs/DATA_PROTECTION.md)). Nobody can recall copies other people have already saved.
 
 If consent has an end date, the same happens by itself when that day is over; the
 public files are deleted within about an hour.
@@ -93,9 +109,7 @@ The **code** is MIT-licensed (see [LICENSE](LICENSE)). The MIT licence does
 | Country shapes (Natural Earth) | Public domain |
 | Notable women (Wikidata) | CC0 1.0. Wikipedia articles are linked, not copied |
 | OWID charts and processing | CC BY 4.0 |
-| WHO GHO (IPV estimates) | Unconfirmed; possibly CC BY-NC-SA 3.0 IGO |
-| World Bank WBL, IPU via OWID | Unconfirmed |
+| WHO GHO (IPV estimates) | WHO's own terms: public health purposes, not commercial |
+| World Bank WBL, IPU via the World Bank | CC BY 4.0 |
 
-Details and the open questions are in [scripts/SOURCES.md](scripts/SOURCES.md).
-
-A full README (deployment, withdrawal process, data protection) comes in milestone 8.
+Details and one open question for WHO are in [scripts/SOURCES.md](scripts/SOURCES.md).

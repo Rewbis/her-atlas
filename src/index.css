@@ -69,7 +69,7 @@ a { color: #9cc9ff; }
 a:visited { color: #c3b1ff; }
 button.link {
   background: none; border: 0; padding: 0; font: inherit;
-  color: #9cc9ff; text-decoration: underline; cursor: pointer;
+  color: #9cc9ff; text-decoration: underline; cursor: pointer; text-align: left;
 }
 
 /* ---------- Left overlay: controls + legend ---------- */
@@ -106,7 +106,7 @@ button.link {
 .radio input, .checkbox input { margin-top: 4px; accent-color: var(--accent); }
 .year-range label { display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 6px; }
 .year-range label span { color: var(--text-muted); font-size: 0.8rem; }
-.year-range input[type="range"] { width: 100%; accent-color: var(--accent); }
+.year-range input[type="range"] { width: 100%; height: 24px; accent-color: var(--accent); }
 .year-range-value { margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
 .hint { margin: 4px 0 0; font-size: 0.8rem; color: var(--text-muted); }
 
@@ -170,3 +170,57 @@ h2.woman-name { font-size: 1.25rem; margin-right: 32px; }
 .support-list { list-style: none; margin: 0; padding: 0; }
 .support-list li { padding: 8px 0; border-top: 1px solid #22364f; }
 .support-list p { margin: 2px 0; }
+
+/* ---------- Search and view switch ---------- */
+.skip-link { position: absolute; left: -999px; top: 8px; z-index: 30; padding: 8px 12px; background: var(--surface); }
+.skip-link:focus { left: 16px; }
+.header-tools { display: flex; gap: 12px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+.search { position: relative; }
+.search input {
+  width: 220px; padding: 6px 10px; font: inherit; font-size: 0.9rem;
+  color: var(--text); background: #0b1a2b; border: 1px solid #7f93ab; border-radius: 6px;
+}
+.search input::placeholder { color: var(--text-muted); opacity: 1; }
+.search ul {
+  position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: max(100%, 260px); max-height: 50vh; overflow: auto;
+  margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid #7f93ab; border-radius: 6px;
+}
+.search li { padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+.search li[aria-selected="true"] { background: var(--accent); color: #1a1a1a; }
+.search .none { cursor: default; color: var(--text-muted); }
+.view-switch { display: flex; }
+.view-switch button {
+  padding: 6px 14px; font: inherit; font-size: 0.9rem; cursor: pointer;
+  color: var(--text); background: #0b1a2b; border: 1px solid #7f93ab;
+}
+.view-switch button:first-child { border-radius: 6px 0 0 6px; }
+.view-switch button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.view-switch button[aria-pressed="true"] { background: var(--accent); color: #1a1a1a; font-weight: 650; }
+.view-switch button:disabled { opacity: 0.6; cursor: not-allowed; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.overlay-left[hidden] { display: none; }
+.load-warning { position: absolute; bottom: 0; left: 16px; background: var(--surface); }
+.loading { padding: 16px; text-align: center; }
+
+/* ---------- List view ---------- */
+.list-view { height: 100%; overflow: auto; padding: 0 16px 16px; }
+.list-view table { border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.list-note { margin: 0; padding: 4px 0 10px; color: var(--text-muted); font-size: 0.9rem; position: sticky; left: 0; }
+.list-view th, .list-view td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid #22364f; vertical-align: top; }
+.list-view thead th { position: sticky; top: 0; background: var(--surface); padding: 8px 12px 8px 0; z-index: 1; }
+.list-view thead th:first-child, .list-view tbody th { padding-left: 8px; }
+.list-view tbody th { font-weight: 400; }
+.list-view thead button { background: none; border: 0; padding: 0; font: inherit; font-weight: 650; color: var(--text); cursor: pointer; text-align: left; }
+.list-view thead button:hover { text-decoration: underline; }
+
+@media (max-width: 600px) {
+  .header-tools { margin-left: 0; width: 100%; flex-wrap: nowrap; }
+  .search { flex: 1; }
+  .search input { width: 100%; }
+}
+
+/* ---------- Plain pages ---------- */
+.page { max-width: 720px; margin: 0 auto; padding: 16px 16px 48px; }
+.page h2 { font-size: 1.2rem; margin: 28px 0 6px; }
+.page h3 { font-size: 1rem; margin: 18px 0 4px; }
+.page-title { margin: 24px 0 8px; font-size: 1.6rem; }

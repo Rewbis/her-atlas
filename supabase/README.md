@@ -122,7 +122,7 @@ npx supabase secrets set --env-file <private file> --remote=<project ref>
 The file needs `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` and
 `CONTRIBUTE_URL` (the address of `contribute.html`). Keep it out of git. Resend
 stores email addresses and logs in the United States whichever sending region
-is chosen (checked 2026-12-24), so DATA_PROTECTION.md must cover it. Emails over
+is chosen (checked 2026-12-24); see `docs/DATA_PROTECTION.md`. Emails over
 a day old are dropped, so switching this on does not send old news. To use
 another service, add it to `functions/_shared/email.mjs`.
 
@@ -142,7 +142,7 @@ the service role and the table owner. Only approvers can read it.
 
 - The audit log copies personal data, such as consent details and emails, and is
   never deleted. How this fits with erasure requests under UK GDPR needs legal
-  review (to be covered in `docs/DATA_PROTECTION.md`, milestone 8).
+  review (see `docs/DATA_PROTECTION.md`).
 - Whether a testimony's curator is credited publicly. For now curator fields are private.
 - Upload limits are 50 MB for media and 20 MB for consent forms; video files are
   not accepted (see [the roadmap](../docs/ROADMAP.md)). The Supabase

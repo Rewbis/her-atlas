@@ -14,9 +14,9 @@ then fails and opens no pull request.
 Rebuilt weekly by `.github/workflows/build-data.yml` (Mondays 04:17 UTC, or
 manually). Changes arrive as a pull request for review, never straight to `main`.
 
-> **Licence status.** Rows marked ⚠️ could not be confirmed from the publisher's
-> pages on 2026-12-05. They need your review (and possibly legal review) before
-> public launch. This file records what was checked; it is not legal advice.
+> **Licence status (checked 2026-12-24).** The World Bank and parliament figures are
+> CC BY 4.0. WHO's figures are under WHO's own terms; one question for WHO is marked ⚠️.
+> This file records what was checked; it is not legal advice.
 
 ---
 
@@ -32,7 +32,7 @@ manually). Changes arrive as a pull request for review, never straight to `main`
 - **Small states:** 1:110m has no polygons for about 25 small states (Malta, Singapore,
   Barbados, the Pacific islands and others). The indicator and notable-women files still
   include them, and each layer's `coverage.noPolygon` lists them. They can't be clicked on
-  the globe, but the country search and list view (milestone 8) will reach them.
+  the globe, but the country search and list view reach them.
 
 ### Non-ISO territories
 
@@ -69,14 +69,18 @@ No source covers N. Cyprus or Somaliland.
   These are modelled estimates with 95% uncertainty intervals (`Low`, `High`), which
   are stored as `low` and `high`.
 - **Coverage after build:** 163 countries, 144 on the globe.
-- **Licence:** ⚠️ **Unconfirmed.** WHO's copyright page applies **CC BY-NC-SA 3.0 IGO** to
-  WHO *publications* (https://www.who.int/about/policies/publishing/copyright). It doesn't
-  say this covers GHO indicator data. WHO's data policy allows publication of shared data
-  "on terms that allow non-commercial, not-for-profit use … for public health purposes",
-  with acknowledgement (https://www.who.int/about/policies/publishing/data-policy).
-  The GHO API page names no licence. **Action:** confirm with gho_info@who.int, or via
-  the GHO site's "Permissions and licensing" page. If CC BY-NC-SA applies, our derived
-  JSON would need the same licence and the site must stay non-commercial.
+- **Licence:** WHO's [terms for its data](https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions)
+  (read 2026-12-24), not Creative Commons. They allow use, copying, distribution and
+  display "for public health purposes", and not to promote a business. They require
+  WHO, the dataset title, year, access date and thanks to the countries that supplied
+  the data (all on `about.html`), and no WHO logo or suggestion of endorsement.
+  Data credited to others is not covered; the
+  [indicator page](https://www.who.int/data/gho/data/indicators/indicator-details/GHO/intimate-partner-violence-lifetime)
+  credits nobody else.
+  ⚠️ **To confirm with gho_info@who.int:** changes beyond minimal styling need WHO's
+  written permission. Ask whether this covers colouring a map by value, and offering
+  the figures as a JSON file on the site and in the public GitHub repository. If the
+  site ever earns money, this layer must be cleared again or removed.
 
 ## 2. Domestic-violence legislation — OWID (from World Bank WBL)
 
@@ -90,9 +94,9 @@ No source covers N. Cyprus or Somaliland.
 - **Verified:** 2026-12-05. 10,449 rows, 1970–2025. Latest year 2025 for all 189 countries.
 - **Underlying source:** World Bank *Women, Business and the Law* (2024, 2026), processed
   by OWID. Note that this means **two of the four layers derive from WBL**.
-- **Licence:** OWID's own charts and processing are **CC BY 4.0**. The chart metadata's
-  `origins` field is empty, so OWID doesn't state a licence for the underlying data.
-  ⚠️ The underlying World Bank licence needs review (see 4).
+- **Licence:** **CC BY 4.0.** The World Bank's record for this indicator (`SG.LEG.DVAW`)
+  says `License_Type: CC BY-4.0`; OWID's processing is also CC BY 4.0. Checked 2026-12-24 at
+  `https://api.worldbank.org/v2/sources/2/series/SG.LEG.DVAW/metadata?format=json`.
 
 ## 3. Women in parliament — OWID (IPU via World Bank)
 
@@ -110,7 +114,10 @@ No source covers N. Cyprus or Somaliland.
   data, not IPU.
 - **Underlying source:** IPU monthly ranking (https://data.ipu.org/women-ranking/), via
   World Bank WDI `SG.GEN.PARL.ZS`, processed by OWID.
-- **Licence:** OWID processing CC BY 4.0. ⚠️ IPU/World Bank terms for the underlying data need review.
+- **Licence:** **CC BY 4.0.** The World Bank's record for `SG.GEN.PARL.ZS`, which names IPU
+  as its source, says `License_Type: CC BY-4.0`; OWID's processing is also CC BY 4.0. Checked
+  2026-12-24 at `https://api.worldbank.org/v2/sources/2/series/SG.GEN.PARL.ZS/metadata?format=json`.
+  IPU's own site refused automated access, so its terms were not read.
 
 ## 4. Women, Business and the Law — Legal Framework Index (World Bank)
 
@@ -130,14 +137,10 @@ No source covers N. Cyprus or Somaliland.
   `GD_WBL_SAF_LAW_T`, Safety) are available if you want them later.
 - **Citation (from WBL):** World Bank. 2026. "Women, Business and the Law" [dataset].
   Washington, DC: World Bank. https://doi.org/10.57966/gtdw-yp27
-- **Licence:** ⚠️ **Unconfirmed.** The WBL data and citation pages name no licence
-  (https://wbl.worldbank.org/en/data/our-data-out-there/cite-our-data). The World Bank's
-  general terms default to no derivative or commercial use for materials without specific
-  terms, and defer to each dataset's catalogue page
-  (https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets). The WBL catalogue
-  page `datacatalog.worldbank.org/search/dataset/0038999` returned 404, and the catalogue
-  API returned 429 (rate-limited) on 2026-12-05. **Action:** check the WBL and WDI entries
-  on https://datacatalog.worldbank.org for their licence field.
+- **Licence:** **CC BY 4.0.** The World Bank's record for `GD_WBL_OVL_LAW` says
+  `License_Type: CC BY-4.0`. Checked 2026-12-24 at
+  `https://api.worldbank.org/v2/sources/2/series/GD_WBL_OVL_LAW/metadata?format=json`.
+  Credit the World Bank and the dataset, say what was changed, and do not suggest endorsement.
 
 ---
 

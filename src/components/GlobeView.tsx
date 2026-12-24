@@ -29,6 +29,7 @@ const CAMERA_FOV_DEG = 50; // three-render-objects default
 export type FillFn = (iso3: string) => string | null;
 
 interface Props {
+  rotate: boolean;
   countries: CountryFeature[];
   fill: FillFn;
   /** Extra tooltip line for a country, e.g. "26% (2023)". Plain text. */
@@ -69,7 +70,7 @@ function getDotTexture(fill: string) {
 }
 
 export default function GlobeView({
-  countries, fill, describe, selectedIso3, onSelectCountry, focus, women, highlightedWomanId, onSelectWoman,
+  rotate, countries, fill, describe, selectedIso3, onSelectCountry, focus, women, highlightedWomanId, onSelectWoman,
 }: Props) {
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -101,10 +102,10 @@ export default function GlobeView({
     (on: boolean) => {
       const controls = globeRef.current?.controls();
       if (!controls) return;
-      controls.autoRotate = on && !reducedMotion;
+      controls.autoRotate = on && rotate;
       controls.autoRotateSpeed = ROTATE_SPEED;
     },
-    [reducedMotion],
+    [rotate],
   );
 
   // Any interaction stops rotation; it resumes after 10s with nothing happening.
@@ -261,8 +262,8 @@ export default function GlobeView({
       onPointerDown={noteInteraction}
       onPointerMove={noteInteraction}
       onWheel={noteInteraction}
-      // The canvas is not a useful a11y target; the panel, controls and (later)
-      // the country search/list view provide the keyboard path.
+      // The canvas is not a useful a11y target; the country search and the list
+      // view reach everything on it.
       aria-hidden="true"
     >
       {size.width > 0 && (

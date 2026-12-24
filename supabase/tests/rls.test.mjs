@@ -562,7 +562,8 @@ describe('previews and notifications', () => {
     await db.owner("update public.notifications set created_at = now() - interval '2 days' where event = 'withdrawn'");
     const first = await db.as(SERVICE, 'select * from public.claim_notifications(50)');
     assert.ok(first.length > 0 && first.every((r) => r.email.includes('@') && r.event !== 'withdrawn'));
-    assert.equal((await db.as(SERVICE, 'select * from public.claim_notifications(50)')).length, 0);
+    const again = await db.as(SERVICE, 'select * from public.claim_notifications(50)');
+    assert.ok(!again.some((r) => first.some((x) => x.id === r.id))); // others may be queued meanwhile
     const [a, b] = first;
     await db.as(SERVICE, 'select public.finish_notification($1, true)', [a.id]);
     for (let i = 0; i < 3; i++) {

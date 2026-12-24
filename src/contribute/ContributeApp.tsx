@@ -90,6 +90,7 @@ function SignIn({ linkError }: { linkError: string | null }) {
     <form className="card narrow" onSubmit={send}>
       <h2>Sign in</h2>
       <p>Contributions are by invitation. Enter the address you were invited with and we’ll email you a sign-in link. There is no password.</p>
+      <p><a href="/privacy.html">How we use your information</a></p>
       {error && <p role="alert" className="error-box">{error}</p>}
       <Field label="Email address" type="email" value={email} onChange={setEmail} required />
       <button type="submit" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Email me a link'}</button>

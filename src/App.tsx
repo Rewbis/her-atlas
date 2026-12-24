@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import GlobeView, { type FillFn } from './components/GlobeView';
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { FillFn } from './components/GlobeView';
+import CountrySearch from './components/CountrySearch';
+import CountryTable from './components/CountryTable';
 import Controls from './components/Controls';
 import Legend from './components/Legend';
 import CountryPanel, { type LoadedLayer } from './components/CountryPanel';
 import WomanCard from './components/WomanCard';
+import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
 import { loadCountries, type CountryFeature } from './lib/countries';
 import {
   loadCountryNames, loadIndicator, loadIndicatorIndex, loadTestimonies, loadWomen,
@@ -12,6 +15,21 @@ import {
 import { applyCorrections, loadPublications, loadSupportServices, mergeWomen, publishedTestimonies, type Publication, type SupportService } from './lib/publications';
 import { buildScale } from './lib/scale';
 import { makeYearScale } from './lib/yearScale';
+
+// Loaded separately: it is large, and the list view doesn't need it.
+const GlobeView = lazy(() => import('./components/GlobeView'));
+
+function hasWebGL(): boolean {
+  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
+}
+
+/** Falls back to the list if the globe fails on this device. */
+class GlobeBoundary extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onFail(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
 
 // Open on a layer about representation rather than violence; the violence
 // layers carry content notes and are one click away.
@@ -37,6 +55,11 @@ export default function App() {
   const [yearRange, setYearRange] = useState<[number, number] | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
   const [focus, setFocus] = useState<{ lat: number; lng: number } | null>(null);
+  const [globeWorks, setGlobeWorks] = useState(hasWebGL);
+  const [view, setView] = useState<'globe' | 'list'>(globeWorks ? 'globe' : 'list');
+  const reducedMotion = usePrefersReducedMotion();
+  const [rotateChoice, setRotateChoice] = useState<boolean | null>(null); // null: follow the device setting
+  const rotate = rotateChoice ?? !reducedMotion;
   // Controls start collapsed on phones so the globe stays visible.
   const [optionsOpen, setOptionsOpen] = useState(() => !window.matchMedia('(max-width: 600px)').matches);
 
@@ -139,7 +162,33 @@ export default function App() {
     setFocus({ lat: w.lat, lng: w.lng });
   }, []);
 
-  const close = useCallback(() => setSelection(null), []);
+  // Opening the panel moves focus to it; closing puts focus back where it was.
+  const panel = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!selection || !panel.current) return;
+    const from = document.activeElement as HTMLElement | null;
+    if (from && from !== document.body && !panel.current.contains(from)) opener.current = from;
+    panel.current.scrollTop = 0;
+    panel.current.focus({ preventScroll: true });
+  }, [selection]);
+  const close = useCallback(() => {
+    setSelection(null);
+    if (opener.current?.isConnected) opener.current.focus();
+    opener.current = null;
+  }, []);
+
+  // Every country and territory, including those too small for the globe. Kosovo
+  // has two codes (SOURCES.md), so of two entries with one name keep the one with data.
+  const allCountries = useMemo(() => {
+    const hasData = (iso3: string) => Object.values(layers).some((l) => l.layer.values[iso3]);
+    const byName = new Map<string, string>();
+    for (const iso3 of Object.keys(names)) {
+      const name = countryName(iso3);
+      if (!byName.has(name) || hasData(iso3)) byName.set(name, iso3);
+    }
+    return [...byName].map(([name, iso3]) => ({ iso3, name })).sort((x, y) => x.name.localeCompare(y.name, 'en'));
+  }, [names, layers, countryName]);
   useEffect(() => {
     if (!selection) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
@@ -153,16 +202,36 @@ export default function App() {
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main">Skip to the content</a>
       <header className="app-header">
         <h1>Her Atlas</h1>
         <p className="tagline">Women's position, achievements and struggles around the world</p>
+        <div className="header-tools">
+          <CountrySearch countries={allCountries} onSelect={selectCountry} />
+          <div className="view-switch" role="group" aria-label="View">
+            <button type="button" aria-pressed={view === 'globe'} disabled={!globeWorks} onClick={() => setView('globe')}>Globe</button>
+            <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
+          </div>
+        </div>
       </header>
 
-      <main className="app-main">
+      <main className="app-main" id="main" tabIndex={-1}>
         {fatal ? (
           <p role="alert" className="error">{fatal}</p>
+        ) : view === 'list' ? (
+          <CountryTable
+            countries={allCountries}
+            layers={panelLayers}
+            women={womenByCountry}
+            testimonies={testimonies}
+            onSelect={selectCountry}
+            note={globeWorks ? null : 'Your browser can’t show the 3D globe, so here is the same information as a list.'}
+          />
         ) : (
+          <GlobeBoundary onFail={() => { setGlobeWorks(false); setView('list'); }}>
+          <Suspense fallback={<p className="loading" role="status">Loading the globe…</p>}>
           <GlobeView
+            rotate={rotate}
             countries={countries}
             fill={fill}
             describe={describe}
@@ -173,9 +242,11 @@ export default function App() {
             highlightedWomanId={selectedWoman?.id ?? null}
             onSelectWoman={selectWoman}
           />
+          </Suspense>
+          </GlobeBoundary>
         )}
 
-        <div className="overlay-left">
+        <div className="overlay-left" hidden={view === 'list'}>
           <button
             type="button"
             className="options-toggle"
@@ -190,6 +261,8 @@ export default function App() {
             layers={layerIndex}
             layerId={layerId}
             onLayerChange={setLayerId}
+            rotate={rotate}
+            onRotateChange={setRotateChoice}
             showWomen={showWomen}
             onShowWomenChange={setShowWomen}
             yearScale={yearScale}
@@ -200,13 +273,11 @@ export default function App() {
           />
           {active && <Legend layer={active.layer} scale={active.scale} />}
           </div>
-          {warnings.length > 0 && (
-            <p role="status" className="error small">Some data could not be loaded: {warnings.join('; ')}</p>
-          )}
         </div>
+        {warnings.length > 0 && <p role="status" className="error small load-warning">Some data could not be loaded: {warnings.join('; ')}</p>}
 
         {selection && (
-          <aside className="country-panel" aria-labelledby="panel-title">
+          <aside className="country-panel" aria-labelledby="panel-title" ref={panel} tabIndex={-1}>
             <button type="button" className="close" onClick={close} aria-label="Close panel">×</button>
             {selectedIso3 && (
               <CountryPanel
@@ -239,7 +310,8 @@ export default function App() {
       <footer className="app-footer">
         <span>
           Borders: Natural Earth (public domain); they don't imply any position on disputed territory.
-          Notable women: Wikidata (CC0). Indicator sources are named in each legend.{' '}
+          Notable women: Wikidata (CC0).{' '}
+          <a href="/about.html">About and sources</a> · <a href="/privacy.html">Privacy</a> ·{' '}
           <a href="/contribute.html">Contributor sign-in</a>
         </span>
       </footer>

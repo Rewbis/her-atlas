@@ -12,7 +12,7 @@
       "publisher": "World Health Organization",
       "url": "https://www.who.int/data/gho",
       "endpoint": "https://ghoapi.azureedge.net/api/SDGIPVLT",
-      "licence": "Unconfirmed — WHO publications use CC BY-NC-SA 3.0 IGO; GHO data licence needs review",
+      "licence": "WHO dataset terms: free to use and display for public health purposes, not commercially, with attribution",
       "retrieved": "2026-12-05"
     },
     "coverage": {
@@ -57,7 +57,7 @@
       "publisher": "Our World in Data, based on World Bank Women, Business and the Law",
       "url": "https://ourworldindata.org/grapher/legislation-domestic-violence",
       "endpoint": "https://ourworldindata.org/grapher/legislation-domestic-violence.csv?useColumnShortNames=true",
-      "licence": "OWID charts CC BY 4.0; underlying World Bank WBL data — licence needs review",
+      "licence": "CC BY 4.0 (World Bank indicator SG.LEG.DVAW; processing by Our World in Data, CC BY 4.0)",
       "retrieved": "2026-12-05"
     },
     "coverage": {
@@ -106,7 +106,7 @@
       "publisher": "Our World in Data, based on Inter-Parliamentary Union data via the World Bank",
       "url": "https://ourworldindata.org/grapher/share-of-women-in-parliament-ipu",
       "endpoint": "https://ourworldindata.org/grapher/share-of-women-in-parliament-ipu.csv?useColumnShortNames=true",
-      "licence": "OWID charts CC BY 4.0; underlying IPU/World Bank data — licence needs review",
+      "licence": "CC BY 4.0 (World Bank indicator SG.GEN.PARL.ZS, from the Inter-Parliamentary Union; processing by Our World in Data, CC BY 4.0)",
       "retrieved": "2026-12-05"
     },
     "coverage": {
@@ -160,7 +160,7 @@
       "url": "https://wbl.worldbank.org/en/wbl-data",
       "endpoint": "https://api.worldbank.org/v2/country/all/indicator/GD_WBL_OVL_LAW?format=json&per_page=20000&source=2",
       "citation": "World Bank. 2026. 'Women, Business and the Law' [dataset]. Washington, DC: World Bank. https://doi.org/10.57966/gtdw-yp27",
-      "licence": "Needs review — WBL pages request citation; World Bank general terms restrict commercial use",
+      "licence": "CC BY 4.0 (World Bank indicator GD_WBL_OVL_LAW)",
       "retrieved": "2026-12-05"
     },
     "coverage": {

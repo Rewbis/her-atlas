@@ -9,13 +9,23 @@ Work pauses for review after each one.
 | # | Milestone | Status |
 |---|---|---|
 | 1 | Project setup and rotating globe, with country hover and click | Done |
-| 2 | Data scripts and documented sources ([SOURCES.md](../scripts/SOURCES.md)) | Done; WHO and World Bank licences still to confirm |
+| 2 | Data scripts and documented sources ([SOURCES.md](../scripts/SOURCES.md)) | Done; one licence question for WHO is open |
 | 3 | Country colours, notable-women points, birth-year slider, country panel | Done |
 | 4 | Database, access rules and their tests, approver setup | Done |
 | 5 | Sign-in, invites, the three submission forms, metadata removal | Done; inviting people outside the Supabase team needs an email service |
 | 6 | Approver dashboard: review queue, preview, comparison with existing records, approve / reject / request changes, audit log view, email notifications, published contributions on the globe | Done; notification emails need an email service |
 | 7 | Testimony safeguards: consent, anonymity and withdrawal from start to finish, plus publishing media through a swappable provider, support services for each country | Done |
-| 8 | Public launch: Cloudflare Pages deployment, accessibility pass (country search, list view without the globe), README, DATA_PROTECTION.md | Next |
+| 8 | Public launch: Cloudflare Pages deployment, accessibility pass (country search, list view without the globe), README, [DATA_PROTECTION.md](DATA_PROTECTION.md) | Built; the points under "Before launch" are open |
+
+## Before launch
+
+- The list in [DATA_PROTECTION.md](DATA_PROTECTION.md), "Before the first real testimony"
+- A contact address, in that document and in `privacy.html`
+- An email service and a domain, so that contributors can be invited
+- A check with a real screen reader and with people who use one
+- WHO's answer on its figures ([SOURCES.md](../scripts/SOURCES.md))
+- Support services for each country, checked by a person
+- Remove `noindex` from `public/_headers`
 
 GitHub already runs the tests on every push.
 
@@ -63,5 +73,4 @@ app depends on the same cleaning service.
 
 Data security comes first. Raw testimony and consent files must not be
 processed on GitHub Actions or other general-purpose build servers. Any future
-service must run in the UK and be covered in `docs/DATA_PROTECTION.md`
-(milestone 8).
+service must run in the UK and be covered in [DATA_PROTECTION.md](DATA_PROTECTION.md).

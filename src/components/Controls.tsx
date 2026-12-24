@@ -7,6 +7,8 @@ interface Props {
   layers: IndicatorMeta[];
   layerId: string | null;
   onLayerChange: (id: string | null) => void;
+  rotate: boolean;
+  onRotateChange: (on: boolean) => void;
   showWomen: boolean;
   onShowWomenChange: (on: boolean) => void;
   yearScale: YearScale | null;
@@ -17,7 +19,7 @@ interface Props {
 }
 
 export default function Controls({
-  layers, layerId, onLayerChange, showWomen, onShowWomenChange,
+  layers, layerId, onLayerChange, rotate, onRotateChange, showWomen, onShowWomenChange,
   yearScale, yearRange, onYearRangeChange, womenShown, womenTotal,
 }: Props) {
   const id = useId();
@@ -101,6 +103,11 @@ export default function Controls({
           </div>
         )}
       </fieldset>
+
+      <label className="checkbox">
+        <input type="checkbox" checked={rotate} onChange={(e) => onRotateChange(e.target.checked)} />
+        Turn the globe slowly
+      </label>
     </section>
   );
 }
