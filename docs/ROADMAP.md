@@ -31,6 +31,8 @@ GitHub already runs the tests on every push.
 
 # Deferred features
 
+The public summary is "What's next" in [about.html](../about.html). Keep the two in step.
+
 ## Cloudflare Stream
 
 The original plan was to publish media through Cloudflare Stream. Its docs list
