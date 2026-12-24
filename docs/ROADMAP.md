@@ -14,16 +14,20 @@ Work pauses for review after each one.
 | 4 | Database, access rules and their tests, approver setup | Done |
 | 5 | Sign-in, invites, the three submission forms, metadata removal | Done; inviting people outside the Supabase team needs an email service |
 | 6 | Approver dashboard: review queue, preview, comparison with existing records, approve / reject / request changes, audit log view, email notifications, published contributions on the globe | Done; notification emails need an email service |
-| 7 | Testimony safeguards: consent, anonymity and withdrawal from start to finish, plus publishing media through a swappable provider | Next |
-| 8 | Public launch: Cloudflare Pages deployment, accessibility pass (country search, list view without the globe), README, DATA_PROTECTION.md | To do |
+| 7 | Testimony safeguards: consent, anonymity and withdrawal from start to finish, plus publishing media through a swappable provider, support services for each country | Done |
+| 8 | Public launch: Cloudflare Pages deployment, accessibility pass (country search, list view without the globe), README, DATA_PROTECTION.md | Next |
 
-Some of 7 and 8 exists already. The database enforces the consent, anonymity
-and withdrawal rules, and GitHub runs the tests on every push.
-
-Still to place in a milestone: the support-services list for each country
-(planned for 7).
+GitHub already runs the tests on every push.
 
 # Deferred features
+
+## Cloudflare Stream
+
+The original plan was to publish media through Cloudflare Stream. Its docs list
+only video files as uploads, not audio or images, and no way to keep files in the
+UK (checked 2026-12-24). Recordings and pictures are published from Supabase in
+London instead. Revisit this with video uploads: a new service is one entry in
+`supabase/functions/_shared/media.mjs`.
 
 ## Video uploads
 

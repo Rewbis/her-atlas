@@ -21,8 +21,10 @@ has already caught a difference the shim missed.
 
 ```sh
 npx supabase db push --remote "<SUPABASE_DB_URL>" --dry-run   # then again without --dry-run
-npx supabase functions deploy invite uploads notify --use-api --remote=<project ref>
+npx supabase functions deploy invite uploads notify media --use-api --remote=<project ref>
 ```
+
+Then run `npm run db:schedule-cleanup` once.
 
 Functions need `SUPABASE_ACCESS_TOKEN` in the environment. Settings in
 `config.toml` do not reach the hosted project; set these in the dashboard:
@@ -76,6 +78,10 @@ Delayed publication: the copy is hidden until `publish_after`. Correcting a
 published item creates a new version; older versions stay as history, which
 only approvers can read. Withdrawal unpublishes at once and keeps history.
 
+A publication also ends by itself after the consent's "Show until" day (UTC).
+Changing that date takes effect at once. A testimony marked audio only never
+shows pictures or video, and every published picture needs a description.
+
 ## Files
 
 | Bucket | Who writes | Who reads |
@@ -83,9 +89,12 @@ only approvers can read. Withdrawal unpublishes at once and keeps history.
 | `quarantine` | Contributor, into `<their id>/<editable submission id>/` only | Nobody through the API |
 | `review-media` | Server, after stripping metadata | Approvers (short-lived signed URLs) |
 | `consent-forms` | Server, after stripping metadata | Approvers (short-lived signed URLs) |
+| `published-media` | Server, when an approver publishes | Anyone with the address |
 
-All three are private, with file type and size limits. Published media goes out
-through the media adapter (milestone 7), never from these buckets.
+The first three are private. All have file type and size limits. Addresses in
+`published-media` are random and only a live publication reveals them; the
+bucket cannot be listed. With a "Don't publish before" date, files are copied when
+the approver publishes, but their address stays hidden until that date.
 
 ## Server functions
 
@@ -94,6 +103,12 @@ through the media adapter (milestone 7), never from these buckets.
 - `uploads` cleans a quarantined file, stores the clean copy and deletes the
   original. It also deletes files along with their rows; rows that point at a
   file cannot be deleted directly.
+- `media` copies a testimony's files to `published-media` and publishes it. Its
+  `cleanup` action deletes public copies that no live publication uses. It runs
+  after each withdrawal and every hour, and needs no sign-in or stored key: it
+  takes no input and only deletes what the database lists. To use a different
+  media service, add it to `_shared/media.mjs`, allow its name in
+  `media_assets.provider`, and set `MEDIA_PROVIDER`.
 - `notify` sends queued emails. The database queues one for each person a
   change concerns, and never for the person who made it. Emails say only that
   something changed, not what, who or where, because others may read them.

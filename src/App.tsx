@@ -9,7 +9,7 @@ import {
   loadCountryNames, loadIndicator, loadIndicatorIndex, loadTestimonies, loadWomen,
   type IndicatorLayer, type IndicatorMeta, type NotableWoman, type Testimony,
 } from './lib/data';
-import { applyCorrections, loadPublications, mergeWomen, publishedTestimonies, type Publication } from './lib/publications';
+import { applyCorrections, loadPublications, loadSupportServices, mergeWomen, publishedTestimonies, type Publication, type SupportService } from './lib/publications';
 import { buildScale } from './lib/scale';
 import { makeYearScale } from './lib/yearScale';
 
@@ -28,6 +28,7 @@ export default function App() {
   const [baseWomen, setBaseWomen] = useState<NotableWoman[]>([]);
   const [placeholders, setPlaceholders] = useState<Testimony[]>([]);
   const [publications, setPublications] = useState<Publication[]>([]);
+  const [support, setSupport] = useState<SupportService[]>([]);
   const [fatal, setFatal] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
 
@@ -52,6 +53,7 @@ export default function App() {
     loadWomen().then(setBaseWomen, warn);
     loadTestimonies().then(setPlaceholders, warn);
     loadPublications().then(setPublications, warn);
+    loadSupportServices().then(setSupport, warn);
   }, []);
 
   // ---------- Derived data ----------
@@ -214,6 +216,7 @@ export default function App() {
                 women={(womenByCountry.get(selectedIso3) ?? []).filter((w) => filteredIds.has(w.id))}
                 womenTotal={womenByCountry.get(selectedIso3)?.length ?? 0}
                 testimonies={testimonies.filter((t) => t.iso3 === selectedIso3)}
+                support={support.filter((s) => s.iso3 === selectedIso3)}
                 countryName={countryName}
                 onSelectCountry={selectCountry}
               />

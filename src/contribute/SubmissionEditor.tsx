@@ -54,7 +54,7 @@ export default function SubmissionEditor({ id: startId, kind, profile, names, on
       db.from('submissions').select('id, kind, status, author_id, iso3, target_ref, publish_after, updated_at').eq('id', sid).single(),
       db.from(DETAILS_TABLE[kind]).select('*').eq('submission_id', sid).maybeSingle(),
       db.from('consent_records').select('*').eq('submission_id', sid).maybeSingle(),
-      db.from('media_assets').select('id, kind, provider, provider_ref, review_path, bytes, created_at').eq('submission_id', sid).order('created_at'),
+      db.from('media_assets').select('id, kind, provider, provider_ref, review_path, bytes, created_at, alt_text').eq('submission_id', sid).order('created_at'),
       db.from('reviews').select('id, decision, reason, created_at').eq('submission_id', sid),
       db.from('review_comments').select('id, author_id, body, created_at').eq('submission_id', sid),
     ]);
@@ -68,7 +68,11 @@ export default function SubmissionEditor({ id: startId, kind, profile, names, on
     setNotes(toNotes(must(r) as ReviewRow[], must(com) as CommentRow[], (author) => (author === profile.id ? 'You' : 'Reviewer')));
   }, [kind, profile.id]);
 
+  // React runs effects twice in development; a second load would wipe early typing.
+  const started = useRef(false);
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     void (async () => {
       try {
         if (kind === 'indicator_correction') setIndicators(await loadIndicatorIndex());
@@ -129,6 +133,7 @@ export default function SubmissionEditor({ id: startId, kind, profile, names, on
   const onSave = (e: FormEvent) => { e.preventDefault(); void run(save, reviewing ? 'Corrections saved.' : 'Draft saved.'); };
   const onSubmit = () => run(async () => {
     const sid = await save();
+    if (!form.audioOnly && media.some((m) => m.kind === 'image' && !m.alt_text)) throw new Error('Describe each picture under Files before you send this.');
     must(await db.rpc('submit_submission', { p_id: sid }));
     void sendNotifications();
     await load(sid, false);
@@ -329,13 +334,15 @@ export function Withdraw({ id, published, reload }: { id: string; published: boo
     try {
       must(await db.rpc('withdraw_submission', { p_id: id, p_reason: reason }));
       void sendNotifications();
+      // The page is already gone. This deletes the public files; an hourly job retries if it fails.
+      await callServer('media', { action: 'cleanup' }).catch(() => {});
       await reload();
     } catch (err) { setError(errorText(err)); setBusy(false); }
   };
   return (
     <form className="card" onSubmit={go}>
       <h2>Withdraw</h2>
-      <p>{published ? 'It will be taken off the site straight away.' : 'It will be taken out of review.'} This is final.</p>
+      <p>{published ? 'It will be taken off the site straight away, and the public copies of any recordings or pictures deleted.' : 'It will be taken out of review.'} This is final.</p>
       <Field label="Reason" hint="Private: seen only by you and the approvers." value={reason} onChange={setReason} rows={2} maxLength={2000} required />
       {error && <p role="alert" className="error-box">{error}</p>}
       <button type="submit" className="danger" disabled={busy || !reason.trim()}>Withdraw</button>

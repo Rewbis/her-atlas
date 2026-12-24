@@ -1,8 +1,9 @@
 import type { Testimony } from '../lib/data';
+import MediaPlayer from './MediaPlayer';
 
 /** A testimony as the public sees it. Used in the country panel and the review preview. */
 export default function TestimonyCard({ testimony: t }: { testimony: Testimony }) {
-  const text = t.translationEn ? (
+  const words = t.translationEn ? (
     <>
       <p>{t.translationEn}</p>
       <p className="muted small">Translated by {t.translatedBy}</p>
@@ -12,6 +13,15 @@ export default function TestimonyCard({ testimony: t }: { testimony: Testimony }
       </details>
     </>
   ) : <p className="testimony-body" lang={t.language}>{t.body}</p>;
+
+  // Media sits with the words, so a content note covers both.
+  const text = (
+    <>
+      {t.media?.map((m) => <MediaPlayer key={m.id} media={m} title={t.title} />)}
+      {!!t.media?.some((m) => m.kind !== 'image') && <h5>Transcript</h5>}
+      {words}
+    </>
+  );
 
   return (
     <article className={`testimony${t.placeholder ? ' is-placeholder' : ''}`}>

@@ -1,7 +1,7 @@
 // Published contributions, read live from the database, and how they combine
 // with the static data. The database decides what is public; see
 // supabase/migrations/20261206000300_publications.sql.
-import type { IndicatorLayer, NotableWoman, Testimony } from './data';
+import type { IndicatorLayer, NotableWoman, Testimony, TestimonyMedia } from './data';
 import { CONTENT_WARNINGS } from './contentWarnings.ts';
 
 export interface TestimonyContent {
@@ -12,6 +12,8 @@ export interface TestimonyContent {
   translated_by: string | null;
   attribution: string | null;
   content_warnings: string[];
+  /** In a preview, an upload that isn't public yet has no url. */
+  media: (Omit<TestimonyMedia, 'url'> & { url: string | null })[];
 }
 export interface WomanContent {
   wikidata_qid: string | null;
@@ -42,21 +44,40 @@ export type Publication = Base & (
 
 const PAGE = 1000;
 
-/** Everything currently public, oldest first. Empty if the site has no database settings. */
-export async function loadPublications(): Promise<Publication[]> {
+/** Every public row of a table. Empty if the site has no database settings. */
+async function loadAll<T>(table: string, query: string, what: string): Promise<T[]> {
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
   if (!url || !key) return [];
-  const all: Publication[] = [];
+  const all: T[] = [];
   for (;;) {
-    const query = `select=id,submission_id,kind,iso3,content,published_at&order=published_at,id&limit=${PAGE}&offset=${all.length}`;
-    const res = await fetch(`${url}/rest/v1/publications?${query}`, { headers: { apikey: key } }).catch(() => null);
-    if (!res?.ok) throw new Error('Could not load contributions');
-    const page = (await res.json()) as Publication[];
-    all.push(...page);
-    if (page.length < PAGE) return all;
+    const page = `limit=${PAGE}&offset=${all.length}`;
+    const res = await fetch(`${url}/rest/v1/${table}?${query}&${page}`, { headers: { apikey: key } }).catch(() => null);
+    if (!res?.ok) throw new Error(`Could not load ${what}`);
+    const rows = (await res.json()) as T[];
+    all.push(...rows);
+    if (rows.length < PAGE) return all;
   }
 }
+
+/** Everything currently public, oldest first. */
+export const loadPublications = () =>
+  loadAll<Publication>('publications', 'select=id,submission_id,kind,iso3,content,published_at&order=published_at,id', 'contributions');
+
+export interface SupportService {
+  id: string;
+  iso3: string;
+  name: string;
+  description: string | null;
+  url: string | null;
+  phone: string | null;
+  languages: string[];
+  last_checked: string | null;
+}
+
+/** Support services added by approvers. */
+export const loadSupportServices = () =>
+  loadAll<SupportService>('support_services', 'select=id,iso3,name,description,url,phone,languages,last_checked&order=iso3,sort_order,name,id', 'support services');
 
 export function toTestimony(p: Pick<Base, 'id' | 'iso3'>, c: TestimonyContent): Testimony {
   return {
@@ -64,6 +85,7 @@ export function toTestimony(p: Pick<Base, 'id' | 'iso3'>, c: TestimonyContent): 
     translationEn: c.translation_en, translatedBy: c.translated_by,
     attribution: c.attribution ?? 'Anonymous',
     contentNotes: c.content_warnings.map((w) => CONTENT_WARNINGS[w] ?? w),
+    media: c.media.flatMap((m) => (m.url ? [{ ...m, url: m.url }] : [])),
     placeholder: false,
   };
 }

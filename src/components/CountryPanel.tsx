@@ -1,6 +1,8 @@
 import type { IndicatorLayer, NotableWoman, Testimony } from '../lib/data';
+import type { SupportService } from '../lib/publications';
 import type { Scale } from '../lib/scale';
 import TestimonyCard from './TestimonyCard';
+import SupportCard from './SupportCard';
 import WomanCard from './WomanCard';
 
 export interface LoadedLayer {
@@ -15,12 +17,13 @@ interface Props {
   women: NotableWoman[]; // already filtered by the year range
   womenTotal: number; // before filtering
   testimonies: Testimony[];
+  support: SupportService[];
   countryName: (iso3: string) => string;
   onSelectCountry: (iso3: string) => void;
 }
 
 export default function CountryPanel({
-  iso3, name, layers, women, womenTotal, testimonies, countryName, onSelectCountry,
+  iso3, name, layers, women, womenTotal, testimonies, support, countryName, onSelectCountry,
 }: Props) {
   const hiddenByFilter = womenTotal - women.length;
 
@@ -31,7 +34,7 @@ export default function CountryPanel({
       <section aria-labelledby="sec-indicators">
         <h3 id="sec-indicators">At a glance</h3>
         {layers.some((l) => l.layer.contentNote) && (
-          <p className="content-note">Content note: includes figures on violence against women.</p>
+          <p className="content-note">Content note: includes figures on violence against women. <a href="#sec-support">Support services</a></p>
         )}
         <dl className="indicators">
           {layers.map(({ layer, scale }) => {
@@ -97,6 +100,17 @@ export default function CountryPanel({
           <p className="muted">No testimonies for this country yet.</p>
         ) : (
           testimonies.map((t) => <TestimonyCard key={t.id} testimony={t} />)
+        )}
+      </section>
+
+      <section aria-labelledby="sec-support">
+        <h3 id="sec-support" tabIndex={-1}>Support services</h3>
+        {support.length === 0 ? (
+          <p className="muted">None listed for this country yet.</p>
+        ) : (
+          <ul className="support-list">
+            {support.map((s) => <SupportCard key={s.id} service={s} />)}
+          </ul>
         )}
       </section>
     </>

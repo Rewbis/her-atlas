@@ -161,3 +161,12 @@ h2.woman-name { font-size: 1.25rem; margin-right: 32px; }
 
 .testimony-body { white-space: pre-wrap; }
 .curated-flag { margin: 2px 0 0; font-size: 0.78rem; color: #a1dab4; }
+
+.media-item { margin: 10px 0; }
+.media-item audio, .media-item iframe { width: 100%; border: 0; }
+.media-item iframe { aspect-ratio: 16 / 9; }
+.media-item img { max-width: 100%; border-radius: 6px; }
+.testimony h5 { margin: 10px 0 0; font-size: 0.9rem; }
+.support-list { list-style: none; margin: 0; padding: 0; }
+.support-list li { padding: 8px 0; border-top: 1px solid #22364f; }
+.support-list p { margin: 2px 0; }

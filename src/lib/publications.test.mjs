@@ -33,6 +33,6 @@ test('figure corrections: latest wins, outdated ones are ignored, other layers u
 });
 
 test('a testimony with no attribution reads Anonymous', () => {
-  const [t] = publishedTestimonies([pub('testimony', 'KEN', { title: 'T', transcript: 'b', language: 'sw', translation_en: null, translated_by: null, attribution: null, content_warnings: ['medical'] })]);
-  assert.deepEqual([t.attribution, t.contentNotes, t.placeholder], ['Anonymous', ['Medical'], false]);
+  const [t] = publishedTestimonies([pub('testimony', 'KEN', { title: 'T', transcript: 'b', language: 'sw', translation_en: null, translated_by: null, attribution: null, content_warnings: ['medical'], media: [{ id: '1', kind: 'audio', alt: null, url: 'https://a.test/x' }, { id: '2', kind: 'image', alt: 'y', url: null }] })]);
+  assert.deepEqual([t.attribution, t.contentNotes, t.placeholder, t.media.map((m) => m.id)], ['Anonymous', ['Medical'], false, ['1']]);
 });

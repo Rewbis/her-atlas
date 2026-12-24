@@ -7,18 +7,20 @@ import {
 } from './api';
 import { Field } from './fields';
 import AuditLog from './AuditLog';
+import SupportServices from './SupportServices';
 import People from './People';
 import ReviewItem from './ReviewItem';
 import ReviewQueue from './ReviewQueue';
 import { NO_FILTERS, type Filters } from './filters';
 import SubmissionEditor from './SubmissionEditor';
 
-type View = { name: 'list' } | { name: 'queue' } | { name: 'review'; id: string } | { name: 'people' } | { name: 'audit' } | { name: 'edit'; id: string | null; kind: Kind };
+type View = { name: 'list' } | { name: 'queue' } | { name: 'review'; id: string } | { name: 'people' } | { name: 'support' } | { name: 'audit' } | { name: 'edit'; id: string | null; kind: Kind };
 
-const TABS: ['queue' | 'list' | 'people' | 'audit', string, View['name'][]][] = [
+const TABS: ['queue' | 'list' | 'people' | 'support' | 'audit', string, View['name'][]][] = [
   ['queue', 'Review', ['queue', 'review']],
   ['list', 'My submissions', ['list', 'edit']],
   ['people', 'People', ['people']],
+  ['support', 'Support services', ['support']],
   ['audit', 'Audit log', ['audit']],
 ];
 
@@ -102,7 +104,10 @@ function Member({ userId }: { userId: string }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS); // kept while an item is open
   const [error, setError] = useState('');
 
+  const started = useRef(false); // once only: a repeat would close whatever is open
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     void (async () => {
       try {
         const [p, n] = await Promise.all([
@@ -143,6 +148,7 @@ function Member({ userId }: { userId: string }) {
       )}
       {view.name === 'queue' ? <ReviewQueue filters={filters} setFilters={setFilters} names={names} open={(id) => setView({ name: 'review', id })} />
         : view.name === 'review' ? <ReviewItem key={view.id} id={view.id} profile={profile} names={names} onBack={() => setView({ name: 'queue' })} />
+        : view.name === 'support' ? <SupportServices names={names} />
         : view.name === 'audit' ? <AuditLog />
         : view.name === 'people' ? <People names={names} />
         : view.name === 'edit' ? <SubmissionEditor key={view.id ?? 'new'} id={view.id} kind={view.kind} profile={profile} names={names} onBack={back} />

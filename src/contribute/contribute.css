@@ -74,3 +74,5 @@ body.contribute, body.contribute #root { height: auto; min-height: 100vh; }
 .audit li { border-top: 1px solid #22364f; padding: 8px 0; overflow-wrap: anywhere; }
 .audit summary { cursor: pointer; }
 .tabs { flex-wrap: wrap; }
+
+.alt-text { flex-basis: 100%; }

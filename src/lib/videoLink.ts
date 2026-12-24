@@ -22,3 +22,12 @@ export function parseVideoLink(text: string): { provider: 'youtube' | 'vimeo'; r
   }
   return null;
 }
+
+/** The privacy-friendlier player address for a video, or null if it isn't one we know. */
+export function embedUrl(url: string): string | null {
+  const v = parseVideoLink(url);
+  if (!v) return null;
+  if (v.provider === 'youtube') return `https://www.youtube-nocookie.com/embed/${v.ref}`;
+  const [id, hash] = v.ref.split('/');
+  return `https://player.vimeo.com/video/${id}?dnt=1${hash ? `&h=${hash}` : ''}`;
+}

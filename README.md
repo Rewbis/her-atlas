@@ -8,16 +8,38 @@ Inspired by, but not affiliated with, other "world maps of women" projects.
 
 ## Status
 
-Milestone 6: approvers review submissions at `/contribute.html` (queue, exact
-preview, comparison with the site, decisions, corrections, publishing, audit
-log), and published contributions appear on the globe. Email notifications are
-built but stay off until an email service is set up. Earlier: contributor area
-and removal of hidden metadata from uploads (5); database, access rules and audit log (4,
-[supabase/README.md](supabase/README.md)); choropleth, notable-women points and
-country panel (3); data build scripts and sources (2). Next: testimony
-safeguards and publishing media (7). All milestones: [docs/ROADMAP.md](docs/ROADMAP.md).
+Milestone 7: testimonies are published with their recordings, pictures and linked
+videos; publication ends when consent does; withdrawal deletes the public files;
+approvers keep a list of support services for each country. Earlier: review and
+publishing (6); contributor area and removal of hidden file details (5);
+database, access rules and audit log (4, [supabase/README.md](supabase/README.md));
+colours, points and country panel (3); data scripts and sources (2). Notification
+emails stay off until an email service is set up. Next: public launch (8). All milestones: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Deferred features: [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Withdrawing a testimony
+
+A speaker can withdraw at any time, without giving a reason to the public.
+
+1. She contacts whoever collected her testimony, or the site, in the way written
+   on her consent record.
+2. Her contributor opens the submission and chooses **Withdraw**. If they cannot
+   be reached, any approver can do it from the review page. A suspended or
+   removed contributor's testimony can still be withdrawn by an approver.
+3. The testimony leaves the site at once, and the public copies of recordings and
+   pictures are deleted. A browser or delivery server may keep a copy for up to a
+   minute. If deleting fails, an hourly job tries again.
+4. A **linked video** is on someone else's YouTube or Vimeo account. The site stops
+   showing it, but whoever uploaded it must delete it there.
+
+The reason is private to the contributor and approvers. Withdrawal is final. The
+reviewed files, consent form and version history stay in private storage for
+approvers. How long to keep them, and how to erase them on request, needs legal
+review (milestone 8). Nobody can recall copies other people have already saved.
+
+If consent has an end date, the same happens by itself when that day is over; the
+public files are deleted within about an hour.
 
 ## Develop
 
@@ -35,6 +57,7 @@ npm run test:functions    # metadata removal and contributor form tests
 # These use the hosted project in .env:
 npm run test:db:hosted    # same RLS tests on the real database, rolled back at the end
 npm run test:e2e          # sign-in, rules and uploads with a temporary account
+npm run db:schedule-cleanup # set up the hourly deletion of files that must no longer be public
 npm run db:seed-approver  # make everyone in APPROVER_EMAILS an approver
 ```
 

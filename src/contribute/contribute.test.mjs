@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseVideoLink } from './videoLink.ts';
+import { parseVideoLink } from '../lib/videoLink.ts';
 import { blankForm, consentRow, detailsRow, targetRef } from './formModel.ts';
 
 test('video links: YouTube and Vimeo only, unlisted Vimeo code kept', () => {
@@ -28,6 +28,13 @@ test('forms explain what is missing or wrong', () => {
   assert.equal(consentRow(blankForm, false), null);
   assert.throws(() => consentRow({ ...blankForm, scopeWhere: 'Here' }, false), /partly/);
   assert.equal(targetRef('indicator_correction', { ...blankForm, indicatorId: 'x', iso3: 'GBR' }), 'indicator:x:GBR');
+});
+
+test('linked videos use the no-cookie players and keep the unlisted code', async () => {
+  const { embedUrl } = await import('../lib/videoLink.ts');
+  assert.equal(embedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+  assert.equal(embedUrl('https://vimeo.com/123456/abc123'), 'https://player.vimeo.com/video/123456?dnt=1&h=abc123');
+  assert.equal(embedUrl('https://evil.test/embed/x'), null);
 });
 
 test('comparison shows only real changes, and empty fields keep their value for a known woman', async () => {

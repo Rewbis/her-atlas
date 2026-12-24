@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { callServer, db, errorText, explain, must } from './api';
 import { Field } from './fields';
-import { parseVideoLink } from './videoLink';
+import { parseVideoLink } from '../lib/videoLink';
 
 export interface Media {
   id: string;
@@ -10,6 +10,7 @@ export interface Media {
   provider_ref: string | null;
   review_path: string | null;
   bytes: number | null;
+  alt_text: string | null;
 }
 
 const MB = 1024 * 1024;
@@ -69,6 +70,10 @@ export default function FilesSection({ submissionId, userId, media, formPath, ha
     else must(await db.from('media_assets').delete().eq('id', m.id).select('id').single());
   }, 'Removed.');
 
+  const describe = (m: Media, alt: string) => run('Saving…', async () => {
+    must(await db.from('media_assets').update({ alt_text: alt.trim() || null }).eq('id', m.id).select('id').single());
+  }, 'Description saved.');
+
   return (
     <section className="card">
       <h2>Files</h2>
@@ -89,6 +94,7 @@ export default function FilesSection({ submissionId, userId, media, formPath, ha
               <li key={m.id}>
                 <span>{m.review_path ? `${m.kind === 'audio' ? 'Audio' : 'Image'} (${fileSize(m.bytes ?? 0)})` : `${m.provider === 'vimeo' ? 'Vimeo' : 'YouTube'} video ${m.provider_ref}`}</span>
                 {editable && <button type="button" className="secondary" disabled={!!busy} onClick={() => remove(m)}>Remove</button>}
+                {m.kind === 'image' && <AltText key={m.alt_text} media={m} editable={editable} disabled={!!busy} save={describe} />}
               </li>
             ))}
           </ul>
@@ -105,6 +111,17 @@ export default function FilesSection({ submissionId, userId, media, formPath, ha
       {error && <p role="alert" className="error-box">{error}</p>}
       <p role="status" className="done">{busy || done}</p>
     </section>
+  );
+}
+
+function AltText({ media, editable, disabled, save }: { media: Media; editable: boolean; disabled: boolean; save: (m: Media, alt: string) => void }) {
+  const [alt, setAlt] = useState(media.alt_text ?? '');
+  if (!editable) return <p className="muted small">{media.alt_text ?? 'No description yet.'}</p>;
+  return (
+    <div className="alt-text">
+      <Field label="Describe the picture" hint="Public. Read aloud to people who can’t see it. Don’t name anyone who hasn’t agreed." value={alt} onChange={setAlt} maxLength={500} required />
+      <button type="button" className="secondary" disabled={disabled || alt.trim() === (media.alt_text ?? '')} onClick={() => save(media, alt)}>Save description</button>
+    </div>
   );
 }
 

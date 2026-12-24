@@ -69,7 +69,7 @@ export function must<T>(r: { data: T; error: DbError | null }): T {
 }
 
 /** Call a server function, surfacing the message it returns. */
-export async function callServer(name: 'invite' | 'uploads' | 'notify', body: object): Promise<unknown> {
+export async function callServer(name: 'invite' | 'uploads' | 'notify' | 'media', body: object): Promise<unknown> {
   const { data, error } = await db.functions.invoke(name, { body });
   if (!error) return data;
   const res: unknown = (error as { context?: unknown }).context;

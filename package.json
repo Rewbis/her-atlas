@@ -17,7 +17,8 @@
     "test:db:hosted": "node scripts/test-hosted.mjs",
     "db:seed-approver": "node --env-file=.env scripts/seed-approver.mjs",
     "test:functions": "node --test supabase/tests/strip.test.mjs supabase/tests/email.test.mjs src/contribute/contribute.test.mjs src/lib/publications.test.mjs",
-    "test:e2e": "node --env-file=.env scripts/e2e-uploads.mjs"
+    "test:e2e": "node --env-file=.env scripts/e2e-uploads.mjs",
+    "db:schedule-cleanup": "node --env-file=.env scripts/schedule-cleanup.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

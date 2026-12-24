@@ -15,3 +15,9 @@ enable_signup = false
 [auth.email]
 # Magic links stay on; new accounts are blocked by enable_signup above.
 enabled = true
+
+# Hourly clean-up calls this without signing in. The function checks for itself:
+# only a signed-in approver can publish, and clean-up only deletes files the
+# database says must not be public.
+[functions.media]
+verify_jwt = false

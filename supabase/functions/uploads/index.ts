@@ -8,6 +8,7 @@
 // The original is deleted from quarantine whether or not cleaning succeeds.
 // Reads run as the signed-in user, so database rules decide what they can see.
 import { withSupabase } from 'npm:@supabase/server@1.10.0';
+import { PROVIDERS } from '../_shared/media.mjs';
 import { EXTENSION, RefusedFile, strip } from '../_shared/strip.mjs';
 
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
@@ -83,8 +84,10 @@ async function process(ctx: Ctx, body: Ctx) {
 
 async function removeMedia(ctx: Ctx, mediaId: string) {
   if (!UUID.test(mediaId)) return fail('File not found.', 404);
-  const { data: m } = await ctx.supabase.from('media_assets').select('id, submission_id, review_path').eq('id', mediaId).maybeSingle();
+  const { data: m } = await ctx.supabase.from('media_assets').select('id, submission_id, review_path, provider, provider_ref').eq('id', mediaId).maybeSingle();
   if (!m || !(await editable(ctx, m.submission_id))) return fail('File not found.', 404);
+  // A public copy goes first: it matters most.
+  if (m.review_path && m.provider_ref) await PROVIDERS[m.provider as keyof typeof PROVIDERS](ctx.supabaseAdmin).remove(m.provider_ref);
   if (m.review_path) await removeFiles(ctx, 'review-media', [m.review_path]);
   const { error } = await ctx.supabaseAdmin.from('media_assets').delete().eq('id', m.id);
   if (error) throw new Error('could not delete the media record');

@@ -251,9 +251,17 @@ describe('storage', () => {
     assert.deepEqual(seen.map((r) => r.bucket_id), ['consent-forms', 'review-media']);
   });
 
-  test('buckets are private with size and type limits', async () => {
+  test('nobody can list or add to the public media bucket', async () => {
+    await db.owner(`insert into storage.objects (bucket_id, name) values ('published-media', 'x/a.mp3')`);
+    for (const who of [ANON, u.gb]) {
+      assert.equal((await db.as(who, `select * from storage.objects where bucket_id = 'published-media'`)).length, 0);
+      await rejects(db.as(who, `insert into storage.objects (bucket_id, name) values ('published-media', 'x/b.mp3')`), PERMISSION_DENIED);
+    }
+  });
+
+  test('only published media is public; every bucket has size and type limits', async () => {
     const rows = await db.owner('select id, public, file_size_limit from storage.buckets order by id');
-    assert.deepEqual(rows.map((r) => [r.id, r.public]), [['consent-forms', false], ['quarantine', false], ['review-media', false]]);
+    assert.deepEqual(rows.map((r) => [r.id, r.public]), [['consent-forms', false], ['published-media', true], ['quarantine', false], ['review-media', false]]);
     assert.ok(rows.every((r) => Number(r.file_size_limit) > 0));
     // Video needs a cleaning service we don't have yet (docs/ROADMAP.md).
     const video = await db.owner(`select id from storage.buckets where array_to_string(allowed_mime_types, ',') like '%video/%'`);
@@ -370,7 +378,10 @@ describe('publishing', () => {
     assert.equal(p.content.attribution, null);
     assert.equal(p.content.anonymity, 'anonymous');
     assert.deepEqual(p.content.content_warnings, ['domestic_violence']);
-    assert.deepEqual(p.content.media, [{ kind: 'audio', provider: null, url: 'https://media.example.test/a' }]);
+    assert.deepEqual(p.content.media.map(({ kind, url, alt }) => ({ kind, url, alt })).sort((a, b) => a.kind.localeCompare(b.kind)), [
+      { kind: 'audio', url: 'https://media.example.test/a', alt: null },
+      { kind: 'video', url: 'https://vimeo.com/123456', alt: null },
+    ]);
     const json = JSON.stringify(p);
     for (const secret of ['Placeholder curator', 'Email the curator', 'form.pdf', 'r/a.mp3', u.gb, u.approver]) {
       assert.ok(!json.includes(secret), `public copy leaks ${secret}`);
@@ -424,14 +435,67 @@ describe('publishing', () => {
   });
 });
 
+describe('publishing media', () => {
+  const publish = () => db.as(u.approver, 'select public.publish_submission($1)', [sub.gbTestimony]);
+  const live = async () => (await db.as(ANON, 'select content from public.publications where submission_id = $1', [sub.gbTestimony]))[0]?.content;
+  const toRemove = async () => (await db.as(SERVICE, 'select id from public.media_to_unpublish(50)')).map((r) => r.id).filter((id) => Object.values(media).includes(id));
+  const media = {};
+
+  test('publishing waits until every file is copied and every picture described', async () => {
+    const [m] = await db.as(SERVICE, `insert into public.media_assets (submission_id, kind, review_path, metadata_stripped_at) values ($1, 'image', 'r/p.jpg', now()) returning id`, [sub.gbTestimony]);
+    media.image = m.id;
+    await rejects(publish(), CHECK_FAILED, /Describe every picture/);
+    await rejects(db.as(u.gb, 'select public.check_publishable($1)', [sub.gbTestimony]), PERMISSION_DENIED);
+    assert.equal((await db.as(u.gb, `update public.media_assets set alt_text = 'x' where id = $1 returning 1`, [m.id])).length, 0);
+    await db.as(u.approver, `update public.media_assets set alt_text = 'A window' where id = $1`, [m.id]);
+    await rejects(db.as(u.approver, `update public.media_assets set published_url = 'https://x.test' where id = $1`, [m.id]), PERMISSION_DENIED);
+    await db.as(u.approver, 'select public.check_publishable($1)', [sub.gbTestimony]);
+    await rejects(publish(), CHECK_FAILED, /not been copied/);
+    await db.as(SERVICE, `update public.media_assets set provider = 'supabase', provider_ref = 'p/1.jpg', published_url = 'https://media.example.test/p', copied_at = now() where id = $1`, [m.id]);
+    assert.deepEqual(await toRemove(), [], 'a fresh copy is given time to be published');
+    await publish();
+    assert.ok((await live()).media.some((x) => x.id === media.image && x.alt === 'A window'));
+  });
+
+  test('audio only leaves out pictures and video, and their copies are then removed', async () => {
+    await db.owner(`update public.media_assets set copied_at = now() - interval '1 hour' where id = $1`, [media.image]);
+    assert.deepEqual(await toRemove(), []);
+    await db.as(u.approver, 'update public.testimony_details set audio_only = true where submission_id = $1', [sub.gbTestimony]);
+    await publish();
+    assert.deepEqual((await live()).media.map((x) => x.kind), ['audio']);
+    assert.deepEqual(await toRemove(), [media.image]);
+    await db.as(u.approver, 'update public.testimony_details set audio_only = false where submission_id = $1', [sub.gbTestimony]);
+    await publish();
+    assert.deepEqual(await toRemove(), []);
+  });
+
+  test('public access ends the moment consent does, and nothing can be republished', async () => {
+    const until = (sql) => db.as(u.approver, `update public.consent_records set consent_date = current_date - 9, scope_until = ${sql} where submission_id = $1`, [sub.gbTestimony]);
+    await until('current_date + 1');
+    assert.ok(await live());
+    await until('current_date - 2');
+    assert.equal(await live(), undefined);
+    assert.deepEqual(await toRemove(), [media.image]);
+    await rejects(publish(), CHECK_FAILED, /consent has ended/);
+    await until('null');
+    assert.ok(await live());
+  });
+
+  test('withdrawn media is removed without waiting, and clients cannot ask for the list', async () => {
+    await db.owner('update public.media_assets set copied_at = now() where id = $1', [media.image]);
+    for (const who of [ANON, u.gb, u.approver]) await rejects(db.as(who, 'select * from public.media_to_unpublish()'), PERMISSION_DENIED);
+  });
+});
+
 describe('withdrawal', () => {
   test('a withdrawal needs a reason and removes public access at once', async () => {
     await rejects(db.as(u.gb, `select public.withdraw_submission($1, '')`, [sub.gbTestimony]), CHECK_FAILED);
     await rejects(db.as(u.other, `select public.withdraw_submission($1, 'Not mine')`, [sub.gbTestimony]), NOT_FOUND);
     await db.as(u.gb, `select public.withdraw_submission($1, 'Speaker asked to withdraw')`, [sub.gbTestimony]);
     assert.equal((await db.as(ANON, 'select * from public.publications where submission_id = $1', [sub.gbTestimony])).length, 0);
+    assert.equal((await db.as(SERVICE, 'select m.id from public.media_to_unpublish(50) m join public.media_assets a on a.id = m.id where a.submission_id = $1', [sub.gbTestimony])).length, 1);
     // History is kept for approvers.
-    assert.equal((await db.as(u.approver, 'select * from public.publications where submission_id = $1', [sub.gbTestimony])).length, 2);
+    assert.equal((await db.as(u.approver, 'select * from public.publications where submission_id = $1', [sub.gbTestimony])).length, 5);
     const [s] = await db.as(u.approver, 'select status, withdrawal_reason from public.submissions where id = $1', [sub.gbTestimony]);
     assert.deepEqual(s, { status: 'withdrawn', withdrawal_reason: 'Speaker asked to withdraw' });
   });

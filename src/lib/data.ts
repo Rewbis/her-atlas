@@ -122,6 +122,13 @@ export const loadWomen = once(async () => (await getJson<WomenFile>('notable-wom
 // one is published, clearly labelled PLACEHOLDER examples are shown instead.
 // No real testimony is ever stored in this repo.
 
+export interface TestimonyMedia {
+  id: string;
+  kind: 'audio' | 'image' | 'video';
+  url: string;
+  alt: string | null;
+}
+
 export interface Testimony {
   id: string;
   iso3: string;
@@ -131,6 +138,7 @@ export interface Testimony {
   attribution: string; // pseudonym or "Anonymous"; never a real name unless consented
   contentNotes: string[];
   placeholder: boolean;
+  media?: TestimonyMedia[];
   translationEn?: string | null;
   translatedBy?: string | null;
 }
